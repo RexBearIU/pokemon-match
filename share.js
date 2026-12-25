@@ -6,6 +6,12 @@ function updateBusy(){
  const btn=document.querySelector('#f .go');
  btn.disabled=photosBusy();btn.setAttribute('aria-busy',String(btn.disabled));
 }
+function fileDrag(e){return e.dataTransfer?.types.includes('Files')}
+for(const name of ['dragover','drop'])window.addEventListener(name,e=>{
+ if(!fileDrag(e)||e.defaultPrevented)return;
+ e.preventDefault();
+ if(name==='dragover')e.dataTransfer.dropEffect='none';
+});
 function setupIdentity(identity,prefix){
  const $=key=>document.getElementById(key==='f'?key:prefix+key);
  const field=$('ig'),picker=$('photo'),thumb=$('avatar'),message=$('photoMsg'),link=$('igLink'),zoom=$('zoom');
@@ -97,9 +103,31 @@ function setupIdentity(identity,prefix){
    const ratio=320/thumb.clientWidth;
    x=drag[2]+(e.clientX-drag[0])*ratio;y=drag[3]+(e.clientY-drag[1])*ratio;render();
  };
- picker.onchange=async()=>{
-   const file=picker.files[0];if(!file)return;
-   picker.value='';
+ const zone=box.closest('.identity');
+ const hint=el('span','dropHint','或將照片拖到這裡');
+ zone.append(hint);
+ function highlight(active){
+   zone.classList.toggle('dropActive',active);
+   hint.textContent=active?(source?'放開以更換照片':'放開以上傳照片'):'或將照片拖到這裡';
+ }
+ for(const name of ['dragenter','dragover'])zone.addEventListener(name,e=>{
+   if(!fileDrag(e))return;
+   e.preventDefault();e.dataTransfer.dropEffect='copy';
+   if(!zone.classList.contains('dropActive'))highlight(true);
+ });
+ zone.ondragleave=e=>{if(!zone.contains(e.relatedTarget))highlight(false)};
+ zone.ondrop=e=>{
+   if(!fileDrag(e))return;
+   e.preventDefault();highlight(false);
+   const files=e.dataTransfer.files;
+   if(files.length!==1){message.textContent='一次請拖入一張照片。';return}
+   loadPhoto(files[0]);
+ };
+ picker.onchange=()=>{
+   const file=picker.files[0];picker.value='';
+   if(file)loadPhoto(file);
+ };
+ async function loadPhoto(file){
    if(!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size>12*1024*1024){message.textContent='請選擇 12 MB 以內的 JPG、PNG 或 WebP 圖片。';return}
    const id=++version;loading=true;busy();const url=URL.createObjectURL(file);
    message.textContent='正在讀取照片…';
@@ -110,7 +138,7 @@ function setupIdentity(identity,prefix){
      separate(img,id);
    }catch{if(id===version){loading=false;if(phase==='pending')phase='failed';syncPhoto();}if(id===version)message.textContent='無法讀取這張照片，請換一張圖片。'}
    finally{URL.revokeObjectURL(url)}
- };
+ }
  $('f').addEventListener('reset',()=>{clear();field.value='';update()});
  update();render();
 }

@@ -275,3 +275,11 @@ body:has(.shareDialog[open]){overflow:hidden}
 .resultBar .retryMatch:focus-visible{outline:3px solid var(--ac);outline-offset:4px}
 .resultBar .retryMatch:active{transform:translateY(2px);box-shadow:0 1px 0 #ce8909}
 @media(max-width:370px){.resultBar .retryMatch{padding-inline:9px;gap:4px}}
+
+.dropHint{display:none;font-size:13px;color:var(--sub)}
+@media(any-pointer:fine){
+ #f .identity{padding:10px;border-radius:18px;outline:1px dashed var(--line);outline-offset:-1px;background:color-mix(in srgb,var(--ac) 3%,var(--card))}
+ .dropHint{display:block}
+}
+#f .identity.dropActive{outline:2px dashed var(--ac);outline-offset:-2px;border-radius:18px;background:color-mix(in srgb,var(--ac) 12%,var(--card))}
+.dropActive .dropHint{display:block;color:var(--ac);font-weight:700}
