@@ -1,6 +1,13 @@
 let sharePrefs={ratio:'1080',shareIG:true,shareHeight:false,shareWeight:false};
 const identity={handle:'',avatar:null,features:null,busy:false};
-function setupIdentity(){
+const partnerIdentity={...identity};
+function photosBusy(){return identity.busy||(paired&&partnerIdentity.busy)}
+function updateBusy(){
+ const btn=document.querySelector('#f .go');
+ btn.disabled=photosBusy();btn.setAttribute('aria-busy',String(btn.disabled));
+}
+function setupIdentity(identity,prefix){
+ const $=key=>document.getElementById(key==='f'?key:prefix+key);
  const field=$('ig'),picker=$('photo'),thumb=$('avatar'),message=$('photoMsg'),link=$('igLink'),zoom=$('zoom');
  let source=null,version=0,x=0,y=0,drag=null;
  function update(){
@@ -19,8 +26,7 @@ function setupIdentity(){
  const context=preview.getContext('2d');
  function busy(){
    identity.busy=loading||!!(identity.avatar&&$('usePhoto').checked&&only.checked&&phase==='pending');
-   const btn=document.querySelector('#f .go');btn.disabled=identity.busy;
-   btn.setAttribute('aria-busy',String(identity.busy));
+   updateBusy();
  }
  async function separate(img,id){
    try{
@@ -47,13 +53,13 @@ function setupIdentity(){
    $('palette').textContent=data?'採樣色調 · '+palette(data)+'（25 分）':!active?'':note+(phase==='pending'?'':'照片暫不計分。取消勾選可改用整張裁切圖。');
    if(data&&only.checked&&cutout)$('palette').textContent=regions(cutout,geometry,data)+' · 依裁切範圍估算';
    clearTimeout(timer);
-   if(last.length)timer=setTimeout(()=>{if(last.length)rankMatches()},120);
+   if(last.length&&(!prefix||paired))timer=setTimeout(()=>{if(last.length&&(!prefix||paired))rankMatches()},120);
  }
  $('usePhoto').onchange=syncPhoto;
  function render(){
    const ctx=thumb.getContext('2d');
    ctx.clearRect(0,0,320,320);
-   thumb.hidden=!source;$('placeholder').toggleAttribute('hidden',!!source);
+   identity.original=source;thumb.hidden=!source;$('placeholder').toggleAttribute('hidden',!!source);
    $('crop').hidden=!source;
    $('upload').textContent=source?'更換照片':'上傳照片';
    if(!source){identity.avatar=null;syncPhoto();return}
@@ -97,22 +103,119 @@ function setupIdentity(){
  $('f').addEventListener('reset',()=>{clear();field.value='';update()});
  update();render();
 }
-document.addEventListener('DOMContentLoaded',setupIdentity);
+document.addEventListener('DOMContentLoaded',()=>{
+ const section=document.querySelector('.personal').cloneNode(true);
+ section.querySelectorAll('[id]').forEach(node=>node.id='b'+node.id);
+ section.classList.add('secondPhoto');
+ $('bw').closest('label').after(section);
+ setupIdentity(identity,'');setupIdentity(partnerIdentity,'b');
+});
 // Export a self-contained PNG. Only include trainer measurements on explicit opt-in.
+function photoSource(profile,prefix,full){
+ if(!$(prefix+'showPhoto').checked||!profile.avatar)return null;
+ if(full)return profile.original;
+ const snap=el('canvas');snap.width=snap.height=320;
+ snap.getContext('2d').drawImage(profile.avatar,0,0);
+ return snap;
+}
+function drawPhoto(c,img,x,y,w,h){
+ const scale=Math.min(w/img.width,h/img.height);
+ const width=img.width*scale,height=img.height*scale;
+ c.drawImage(img,x-width/2,y-height/2,width,height);
+}
+function duoPNG(h,players,score,full){
+ const canvas=el('canvas');canvas.width=1080;canvas.height=h;
+ const c=canvas.getContext('2d'),white='#fff',ink='#10254c';
+ const story=h===1920,small=h===1080,top=story?185:48;
+ const base=h-(story?425:278),start=top+(small?154:207);
+ function rect(x,y,w,height,r,color){
+  c.beginPath();c.roundRect(x,y,w,height,r);c.fillStyle=color;c.fill();
+ }
+ function label(txt,x,y,size,color=ink,width=910,align='center'){
+  c.font='900 '+size+'px "Microsoft JhengHei","PingFang TC",sans-serif';c.fillStyle=color;
+  c.textAlign=align;c.fillText(txt,x,y,width);
+ }
+ const bg=c.createLinearGradient(0,0,1080,h);
+ bg.addColorStop(0,'#062b68');bg.addColorStop(.49,'#216dd6');bg.addColorStop(1,'#562f9b');
+ rect(0,0,1080,h,0,bg);
+ for(let k=0;k<13;k++){
+   c.beginPath();c.arc(540,h*.48,260+k*48,0,Math.PI*2);
+   c.lineWidth=2;c.strokeStyle='#ffffff15';c.stroke();
+ }
+ rect(24,24,1032,h-48,55,'#ffffff12');
+ label('寶可夢配對   /   雙人契合度',540,top+37,36,white);
+ label(score+'%',540,top+(small?129:166),small?96:124,'#ffdf54');
+ for(const x of [250,830])label('✦',x,top+99,42,'#ffe876');
+ players.forEach(({p,image,avatar,handle,v,measurements},i)=>{
+   const x=53+i*496,mid=x+239;
+   const tint=TC[p.t[0]];
+   rect(x,start,478,base-start,36,white);
+   const bottom=base-(small?143:182);
+   const panel=c.createLinearGradient(x,start,x+460,bottom);
+   panel.addColorStop(0,tint+'55');panel.addColorStop(1,'#eff7ff');
+   rect(x+10,start+10,458,bottom-start-10,29,panel);
+   label(handle||('第'+(i?'二':'一')+'位訓練家'),mid,start+57,32,ink,416);
+   const y=start+72,space=bottom-y;
+   if(avatar){
+     const radius=Math.min(181,space*.228);
+     const cy=y+radius+4;
+     if(full){
+       c.save();rect(mid-199,y,398,2*radius+6,18,'#ffffff99');
+       drawPhoto(c,avatar,mid,cy,386,2*radius);c.restore();
+     }else{
+       rect(mid-radius-5,cy-radius-5,2*radius+10,2*radius+10,radius+5,white);
+       c.save();c.beginPath();c.arc(mid,cy,radius,0,Math.PI*2);c.clip();
+       c.drawImage(avatar,mid-radius,cy-radius,2*radius,2*radius);c.restore();
+     }
+   }
+   const picSize=Math.min(409,space*(avatar ? .49 : .93));
+   c.save();c.shadowColor='#13346f40';c.shadowOffsetY=10;c.shadowBlur=16;
+   drawPhoto(c,image,mid,avatar?bottom-picSize*.52:y+space*.5,picSize,picSize);
+   c.restore();
+   label(p.n,mid,bottom+(small?48:60),small?40:46,ink,425);
+   label('相似度 '+Math.round(v*100)+'%   ·   '+p.t.map(t=>TYPE[t]).join('／'),mid,bottom+(small?87:110),28,'#224e96',424);
+   label(measurements||no(p)+'  '+p.g,mid,base-(small?17:27),24,'#536887',418);
+ });
+ rect(495,(start+base)/2-45,90,90,45,'#ffdc42');label('×',540,(start+base)/2+21,58);
+ const footer=base+26;
+ rect(55,footer,970,207,32,'#f7fbff');
+ label(score>=80?'默契十足':score>=60?'各有所長':'反差拍檔',101,footer+80,48,ink,620,'left');
+ label('掃描 QR Code，找出你們的寶可夢',101,footer+146,31,'#2c5595',636,'left');
+ const step=Math.floor(202/(QR.length+8)),size=(QR.length+8)*step;
+ const qx=892-size/2,qy=footer+Math.floor((207-size)/2);
+ rect(qx,qy,size,size,0,white);
+ c.fillStyle=ink;
+ QR.forEach((row,y)=>row.split('').forEach((bit,x)=>{if(bit==='1')c.fillRect(qx+(x+4)*step,qy+(y+4)*step,step,step)}));
+ return new Promise((ok,fail)=>canvas.toBlob(b=>b?ok(b):fail(Error('PNG')),'image/png'));
+}
 async function resultPNG(p,v,trainer,illustrated){
-  const handle=$('shareIG').checked?identity.handle:"",avatar=$('showPhoto').checked?identity.avatar:null;
+  const full=$('originalPhoto').checked;
+  const handle=$('shareIG').checked?identity.handle:"",avatar=photoSource(identity,'',full);
+  const partner=duo,other=second;
+  const score=partner?bond(p,partner.p).score:0;
+  const right=partner?{handle:$('shareIG2').checked?partnerIdentity.handle:'',avatar:photoSource(partnerIdentity,'b',full)}:null;
   const settings={h:$('shareHeight').checked,w:$('shareWeight').checked,ratio:Number($('ratio').value),member:duo,owner:user};
   const style=illustrated?'art':'home';
-  const img=new Image();
   if(location.protocol==='file:'){
     const key='offline'+style;
     if(!window[key]) await new Promise((resolve,reject)=>{
       const script=document.createElement('script');
       script.src='offline-'+style+'.js';script.onload=resolve;script.onerror=reject;document.head.append(script);
     });
-    img.src='data:image/webp;base64,'+window[key][p.id];
-  }else img.src=style+'/'+p.id+'.webp';
-  await img.decode();
+  }
+  async function getImage(mon){
+    const image=new Image();
+    image.src=location.protocol==='file:'?'data:image/webp;base64,'+window['offline'+style][mon.id]:style+'/'+mon.id+'.webp';
+    await image.decode();return image;
+  }
+  const img=await getImage(p);
+  if(partner){
+    const dimensions=u=>[settings.h?+(u.h*100).toFixed(1)+' 公分':'',settings.w?u.w+' 公斤':''].filter(Boolean).join(' · ');
+    return duoPNG(settings.ratio,[
+      {p,v,image:img,avatar,handle,measurements:dimensions(trainer)},
+      {...right,p:partner.p,v:partner.v,image:await getImage(partner.p),measurements:dimensions(other)}
+    ],score,full);
+  }
   const h=settings.ratio,story=h===1920,offset=story?165:0;
   const canvas=el('canvas');canvas.width=1080;canvas.height=h;
   const c=canvas.getContext('2d'),ink='#10254c',white='#fff',tone=TC[p.t[0]];
@@ -145,6 +248,10 @@ async function resultPNG(p,v,trainer,illustrated){
     rect(x-r-12,center-r-12,r*2+24,r*2+24,r+12,'#ffffff51');
     rect(x-r,center-r,2*r,2*r,r,'#ffffffdd');
     c.save();c.beginPath();c.arc(x,center,r,0,Math.PI*2);
+    if(clip&&full){
+      rect(x-r,center-r,2*r,2*r,22,'#fff');
+      drawPhoto(c,source,x,center,2*r-10,2*r-10);c.restore();return;
+    }
     if(clip)c.clip();else{c.shadowColor='#13244d44';c.shadowBlur=25;c.shadowOffsetY=16}
     const d=clip?r:r*1.06;
     c.drawImage(source,x-d,center-d,d*2,d*2);c.restore();
@@ -177,17 +284,21 @@ function shareControls(p,v,trainer){
   const ratio=el('select');ratio.id='ratio';ratio.setAttribute('aria-label','卡片比例');
   opts(ratio,'正方形 1:1',[[1350,'IG 貼文 4:5'],[1920,'IG 限時動態 9:16']]);ratio.options[0].value='1080';
   const options=el('div','checks');
-  for(const [id,title] of [['shareIG','IG 帳號'],['shareHeight','身高'],['shareWeight','體重'],['shareAvatar','照片']]){
-    const input=el('input');input.type='checkbox';input.id=id;input.checked=sharePrefs[id];
-    if(id==='shareAvatar')input.checked=$('showPhoto').checked;
-    input.onchange=()=>{sharePrefs[id]=input.checked;if(id==='shareAvatar')$('showPhoto').checked=input.checked;status.textContent=''};
+  const fields=duo?[['shareAvatar','第一位照片'],['shareAvatar2','第二位照片'],['shareIG','第一位 IG'],['shareIG2','第二位 IG'],['shareHeight','雙方身高'],['shareWeight','雙方體重']]:[['shareIG','IG 帳號'],['shareHeight','身高'],['shareWeight','體重'],['shareAvatar','照片']];
+  fields.push(['originalPhoto','完整原照（不裁切）']);
+  for(const [id,title] of fields){
+    const input=el('input');input.type='checkbox';input.id=id;input.checked=sharePrefs[id]??(id==='shareIG2');
+    const target=id==='shareAvatar'?'showPhoto':id==='shareAvatar2'?'bshowPhoto':null;
+    if(target)input.checked=$(target).checked;
+    input.onchange=()=>{sharePrefs[id]=input.checked;if(target)$(target).checked=input.checked;status.textContent=''};
     options.append(el('label','',input,title));
   }
   $('showPhoto').onchange=()=>{$('shareAvatar').checked=$('showPhoto').checked};
+  $('bshowPhoto').onchange=()=>{if($('shareAvatar2'))$('shareAvatar2').checked=$('bshowPhoto').checked};
   ratio.value=sharePrefs.ratio;ratio.onchange=()=>sharePrefs.ratio=ratio.value;
-  settings.append(ratio,options);
+  settings.append(ratio,options,el('p','notice','預設使用保留背景的裁切照。選擇完整原照會顯示裁切範圍外的內容，分享前請先預覽。'));
   status.setAttribute('role','status');
-  const filename=p.n+'-配對結果.png';
+  const filename=duo?p.n+'-'+duo.p.n+'-雙人契合度.png':p.n+'-配對結果.png';
   const native=!!navigator.canShare?.({files:[new File(['x'],filename,{type:'image/png'})]});
   function action(title,path,kind){
     const b=el('button',kind,title);b.type='button';

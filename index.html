@@ -109,7 +109,7 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 <div class="cols">
 <form class="card" id="f" novalidate>
 <div class="switches"><button id="solo" type="button" aria-pressed="true">單人配對</button><button id="together" type="button" aria-pressed="false">雙人契合度</button></div>
-<h2><em><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21v-2a6 5 0 0 1 6-5h4a6 5 0 0 1 6 5v2Z"/></svg></em>訓練家資料<button id="reset" type="reset">重新填寫</button></h2>
+<h2><em><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21v-2a6 5 0 0 1 6-5h4a6 5 0 0 1 6 5v2Z"/></svg></em><span id="firstTitle">訓練家資料</span><button id="reset" type="reset">重新填寫</button></h2>
 <div class="two">
 <label>身高<span class="unit">公分</span><input required id="h" type="number" inputmode="decimal" min="30" max="272" step="any" placeholder="例如 170"></label>
 <label>體重<span class="unit">公斤</span><input required id="w" type="number" inputmode="decimal" min="2" max="650" step="any" placeholder="例如 65"></label>
@@ -339,16 +339,19 @@ $('f').onsubmit=e=>{
     $('partner').open=true;$('err').textContent='請填第二位的身高（30～272 公分）和體重（2～650 公斤）。';
     $(next.h>=.3&&next.h<=2.72?'bw':'bh').focus();return;
   }
-  if(identity.busy)return;
+  if(photosBusy())return;
   second=next;user=answers();
   rankMatches(true);
   if(innerWidth<=900||$('res').getBoundingClientRect().top<0||$('res').getBoundingClientRect().top>innerHeight*.45)$('res').scrollIntoView();
 };
 function rankMatches(animate=false){
   stopOpening();
-  if(!animate&&identity.busy)return;
+  if(!animate&&photosBusy())return;
   user.photo=identity.features;user.personOnly=$('personOnly').checked;
   for(const who of [user,second])if(who&&(animate||!who.roll))who.roll=Math.random()<1/16?'shiny':'normal';
+  if(second){
+    second.photo=partnerIdentity.features;second.personOnly=$('bpersonOnly').checked;
+  }
   last=matchForms();duo=second?matchForms(second)[0]:null;
   if(animate)recordMatch();
   if(animate)startOpening();else show(0);

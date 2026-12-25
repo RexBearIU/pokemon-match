@@ -15,7 +15,9 @@ function setupDuo(){
    paired=id==='together';$('partner').hidden=!paired;
    $('solo').setAttribute('aria-pressed',!paired);$('together').setAttribute('aria-pressed',paired);
    $('submitLabel').textContent=paired?'測試雙人契合度':'開始配對';
-   if(paired)$('partner').open=true;
+   $('firstTitle').textContent=paired?'第一位訓練家':'訓練家資料';
+   if(paired){$('partner').open=true;document.querySelector('.personal').parentElement.open=true}
+   updateBusy();
    if(last.length){stopOpening();last=[];second=duo=null;clearResult()}
  };
 }
@@ -30,11 +32,22 @@ function bond(a,b){
 }
 function comparePanel(a,b){
  const info=bond(a,b),card=el('div','bond');
- const member=m=>{const item=button('',()=>detail(m),'member');item.append(art(m),el('strong','',m.n));return item};
+ const member=(m,profile,score,name)=>{
+   const item=button('',()=>detail(m),'member');
+   const pair=el('span','linkedPics');
+   if(profile.avatar){
+     const crop=el('canvas','pairFace');crop.width=crop.height=160;
+     crop.getContext('2d').drawImage(profile.avatar,0,0,160,160);
+     pair.append(crop);
+   }
+   pair.append(art(m));item.append(el('small','',name),pair,el('strong','',m.n),el('small','','相似度 '+Math.round(score*100)+'%'));
+   return item
+ };
  const heading=info.score>=80?'默契十足':info.score>=60?'各有所長':'反差拍檔';
- card.append(el('div','partners',member(a),el('div','',el('b','',info.score+'%'),el('small','',heading)),member(b)),
+ card.append(el('div','partners',member(a,identity,last.find(r=>r.p.id===a.id).v,"第一位"),el('div','',el('b','',info.score+'%'),el('small','',heading)),member(b,partnerIdentity,duo.v,"第二位")),
  el('p','small','雙人契合度 · '+(info.values.length?'共同作答 '+info.values.length+' 題，答案一致 '+Math.round(info.agreement*100)+'%。':'沒有共同作答的選填題，依雙方配對結果計算。')),
  el('details','',el('summary','','契合度怎麼算？'),el('p','small','能力相似度 '+Math.round(100*info.similar)+'%（六項能力平均差每 90 點扣滿），權重 60。屬性有重疊得 100%，無重疊得 65%，權重 40。若有共同作答，另加答案一致率，權重 60。以加權平均計算，僅供娛樂。')));
+ if(user.photo||second.photo)card.append(el('p','small','照片得分 · 第一位 '+(user.photo?photoScore(a,user.photo).toFixed(1)+'/25':'未計分')+' · 第二位 '+(second.photo?photoScore(b,second.photo).toFixed(1)+'/25':'未計分')));
  return card;
 }
 const temperaments=['沉著的守護者','果決的行動派','可靠的規劃者','靈活的點子王','冷靜的觀察家','敏捷的探險家'];

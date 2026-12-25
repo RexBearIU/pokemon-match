@@ -131,3 +131,22 @@ header .wrap{padding-top:15px}
 .profile>div:first-child{max-width:62%}
 .profile .name{overflow-wrap:anywhere}
 #drawer .chooser select{flex:1}
+
+#partnerFields .secondPhoto{grid-column:1/-1;margin:6px 0 12px;padding:14px 0;border-bottom:1px solid var(--line)}
+#partnerFields .secondPhoto .notice{line-height:1.5}
+.linkedPics{display:flex;align-items:center;justify-content:center;min-height:90px}
+.pairFace{width:50%;max-width:90px;aspect-ratio:1;height:auto;border:3px solid var(--card);border-radius:50%}
+.member .linkedPics .thumb{margin:0;position:relative;z-index:1}
+.member .pairFace+.thumb{width:56%;height:auto;max-width:96px;margin-left:-10%}
+.member strong,.member small{display:block}
+.member small{font-size:13px;color:var(--sub)}
+#res .shareSettings[open]{flex-basis:100%}
+#res .shareSettings .notice{font-size:13px}
+@media(max-width:520px){#partnerFields .secondPhoto .avatarBox{max-width:70px;max-height:70px}#partnerFields .photoTitle .notice{font-size:12px}#partnerFields .secondPhoto .identity{flex-wrap:wrap}#partnerFields .photoTitle{min-width:90px}.linkedPics{min-height:66px}.partners{gap:5px}.bond{padding-inline:8px}.member small{white-space:normal}}
+
+.partners{align-items:stretch}
+.partners>div{align-self:center}
+.partners .member{display:flex;flex-direction:column;align-items:center;gap:3px;justify-content:flex-start}
+.partners .member strong{flex:1;text-wrap:balance}
+.partners .linkedPics{width:100%}
+@media(max-width:540px){.partners .member strong{font-size:13px}.partners .member small{font-size:12px}}
