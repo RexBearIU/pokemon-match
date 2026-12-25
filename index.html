@@ -113,7 +113,16 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 <label>身高<span class="unit">公分</span><input id="h" type="number" inputmode="decimal" min="30" max="272" step="any" placeholder="例如 170"></label>
 <label>體重<span class="unit">公斤</span><input id="w" type="number" inputmode="decimal" min="2" max="650" step="any" placeholder="例如 65"></label>
 </div>
-<p class="sub small">生活偏好 <span>選填</span></p>
+<div class="personal">
+<div class="identity">
+<div class="avatarBox"><canvas id="avatar" width="320" height="320" hidden aria-label="拖曳調整大頭貼"></canvas><svg id="placeholder" width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg></div>
+<label>IG 帳號（選填）<input id="ig" autocomplete="off" autocapitalize="none" spellcheck="false" type="text" placeholder="@帳號或個人頁網址"></label>
+<button type="button" id="upload">上傳照片</button><input hidden type="file" id="photo" accept="image/jpeg,image/png,image/webp">
+</div>
+<div id="crop" hidden><label>縮放<input id="zoom" type="range" min="1" max="4" value="1" step=".05"></label><span>拖曳頭像調整位置</span><button id="remove" type="button">移除</button></div>
+<div id="photoMsg" role="status"></div><div id="igWarning" hidden>帳號格式不符，分享圖將略過帳號。</div>
+<div class="notice">帳號和照片會顯示在分享圖上。頭像需自行上傳。 <a id="igLink" target="_blank" rel="noopener noreferrer" hidden>開啟 IG 個人頁</a></div>
+</div><p class="sub small">生活偏好 <span>選填</span></p>
 <div class="two">
 <label>喜歡的顏色<select id="c"></select></label>
 <label>假日最想做什麼<select id="d"></select></label>
@@ -272,6 +281,7 @@ function list(){
 </script>
 
 </body></html>
+
 
 
 

@@ -1,5 +1,68 @@
+const identity={handle:'',avatar:null};
+function setupIdentity(){
+ const field=$('ig'),picker=$('photo'),thumb=$('avatar'),message=$('photoMsg'),link=$('igLink'),zoom=$('zoom');
+ let source=null,version=0,x=0,y=0,drag=null;
+ function update(){
+   const raw=field.value.trim();
+   const match=raw.match(/^(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/|@)?([a-zA-Z0-9_.]{1,30})\/?(?:\?[^\s]*)?$/i);
+   const valid=match&&!/^\.|\.$|\.\./.test(match[1])&&!/^(p|reel|stories|explore|direct|accounts)$/i.test(match[1]);
+   identity.handle=valid?'@'+match[1]:'';
+   field.setCustomValidity(!raw||valid?'':'請輸入 IG 帳號或個人頁網址');
+   $('igWarning').hidden=!raw||!!valid;
+   link.hidden=!valid;
+   if(valid)link.href='https://www.instagram.com/'+match[1]+'/';
+   else link.removeAttribute('href');
+ }
+ function render(){
+   const ctx=thumb.getContext('2d');
+   ctx.clearRect(0,0,320,320);
+   thumb.hidden=!source;$('placeholder').toggleAttribute('hidden',!!source);
+   $('crop').hidden=!source;
+   $('upload').textContent=source?'更換照片':'上傳照片';
+   if(!source){identity.avatar=null;return}
+   const factor=320/Math.min(source.width,source.height)*Number(zoom.value);
+   const w=source.width*factor,h=source.height*factor;
+   const limit=(d,n)=>Math.max(-d,Math.min(d,n));
+   x=limit((w-320)/2,x);y=limit((h-320)/2,y);
+   ctx.fillStyle='#e1f3ff';ctx.fillRect(0,0,320,320);
+   ctx.drawImage(source,(320-w)/2+x,(320-h)/2+y,w,h);
+   identity.avatar=thumb;
+ }
+ function clear(){
+   ++version;source=null;picker.value='';message.textContent='';zoom.value=1;x=y=0;render();
+ }
+ field.oninput=update;
+ field.onblur=()=>{if(identity.handle)field.value=identity.handle};
+ $('upload').onclick=()=>picker.click();
+ $('remove').onclick=clear;
+ zoom.oninput=render;
+ thumb.onpointerdown=e=>{thumb.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,x,y]};
+ thumb.onlostpointercapture=()=>drag=null;
+ thumb.onpointermove=e=>{
+   if(!drag||!thumb.hasPointerCapture(e.pointerId))return;
+   const ratio=320/thumb.clientWidth;
+   x=drag[2]+(e.clientX-drag[0])*ratio;y=drag[3]+(e.clientY-drag[1])*ratio;render();
+ };
+ picker.onchange=async()=>{
+   const file=picker.files[0];if(!file)return;
+   picker.value='';const id=++version;
+   if(!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size>12*1024*1024){message.textContent='請選擇 12 MB 以內的 JPG、PNG 或 WebP 圖片。';return}
+   const url=URL.createObjectURL(file);
+   message.textContent='正在讀取照片…';
+   try{
+     const img=new Image();img.src=url;await img.decode();
+     if(id!==version)return;
+     source=img;x=y=0;zoom.value=1;render();message.textContent='';
+   }catch{if(id===version)message.textContent='無法讀取這張照片，請換一張圖片。'}
+   finally{URL.revokeObjectURL(url)}
+ };
+ $('f').addEventListener('reset',()=>{clear();field.value='';update()});
+ update();render();
+}
+document.addEventListener('DOMContentLoaded',setupIdentity);
 // Export a self-contained PNG. Only include trainer measurements on explicit opt-in.
 async function resultPNG(p,v,trainer,illustrated){
+  const {handle,avatar}=identity;
   const style=illustrated?'art':'home';
   const img=new Image();
   if(location.protocol==='file:'){
@@ -27,12 +90,23 @@ async function resultPNG(p,v,trainer,illustrated){
   }
   rect(32,32,1016,1016,56,'#ffffff22');
   rect(46,610,988,424,46,white);
-  label('我是哪一隻寶可夢？',540,119,54,white);
+  label(handle||'我是哪一隻寶可夢？',540,119,54,white,876);
   for(const [x,y,s] of [[181,315,70],[832,475,52],[905,237,78],[247,510,42]])label('✦',x,y,s,'#ffeb61');
+  if(avatar){
+    for(const x of [289,791]){
+      rect(x-214,166,428,428,214,'#ffffff55');
+      rect(x-196,184,392,392,196,'#f0f9ff');
+    }
+    c.save();c.beginPath();c.arc(289,380,187,0,Math.PI*2);c.clip();
+    c.drawImage(avatar,102,193,374,374);c.restore();
+    c.drawImage(img,584,173,414,414);
+    rect(491,331,98,98,49,'#ffdf3b');label('×',540,401,66);
+  }else{
   rect(282,147,516,516,258,'#ffffff48');
   rect(307,172,466,466,233,'#ffffffb0');
   c.save();c.shadowColor='#0d2e6555';c.shadowBlur=26;c.shadowOffsetY=20;
   c.drawImage(img,275,130,530,530);c.restore();
+  }
   rect(382,608,316,78,39,'#ffde38');
   label('相似度 '+Math.round(v*100)+'%',540,663,43);
   label(p.n,540,790,94,ink,875);
@@ -77,6 +151,20 @@ function shareControls(p,v,trainer){
   action('下載圖片','M12 3V15M7 10L12 15 17 10M3 16V21H21V16','save');
   if(native)action('分享','M12 15V3M7 8L12 3 17 8M5 11H3V21H21V11H19','native');
   include.onchange=()=>status.textContent='';
-  group.append(row,el('div','shareFoot',el('label','',include,'圖中包含我的身高體重'),status));
+  const preview=el('button','previewShare','預覽分享圖');preview.type='button';
+  preview.onclick=async()=>{
+    try{
+      const png=await resultPNG(p,v,include.checked?trainer:null,flat);
+      const img=new Image();img.src=URL.createObjectURL(png);img.alt='配對分享圖預覽';
+      const close=el('button','','關閉預覽'),dialog=el('dialog','shareDialog',img,close);
+      close.onclick=()=>dialog.close();
+      dialog.onclose=()=>{URL.revokeObjectURL(img.src);dialog.remove()};
+      document.body.append(dialog);dialog.showModal();
+    }catch{status.textContent='無法產生預覽，請重試。'}
+  };
+  group.append(row,el('div','shareFoot',el('label','',include,'圖中包含我的身高體重'),preview,status));
   return group;
 }
+
+
+
