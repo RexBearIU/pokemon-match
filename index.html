@@ -139,7 +139,7 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 </section>
 <p class="sub small" style="margin-top:20px">配對只在你的瀏覽器內計算，不會上傳個人資料。數值整理自公開的寶可夢資料庫（<a href="https://pokeapi.co/" target="_blank" rel="noopener noreferrer">資料來源</a>），插圖來自 <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener noreferrer">PokeAPI 圖庫</a>。數值採各寶可夢的預設型態。寶可夢的名稱與形象屬於其權利人，這是非官方的趣味網頁。</p>
 </main>
-<script src="data.js"></script>
+<script src="share.js"></script><script src="data.js"></script>
 <script>
 const $=i=>document.getElementById(i),D=window.POKEMON||[];
 const TYPE=['','一般','格鬥','飛行','毒','地面','岩石','蟲','幽靈','鋼','火','水','草','電','超能力','冰','龍','惡','妖精'];
@@ -222,7 +222,12 @@ function show(k){
     el('div','',...p.t.map(t=>ty(t,'屬性')),el('span','tag',dot,COLOR[p.c]+'色'),el('span','tag',SHAPE[p.s]),...(p.r?[el('span','tag',p.r===2?'幻之寶可夢':'傳說的寶可夢')]:[])),
     bars('身高',+(user.h*100).toFixed(1),+(p.h*100).toFixed(1),'公分',p.n),bars('體重',user.w,p.w,'公斤',p.n),
     el('p','',why.length?''+why.join('；')+'。':'這次主要依照身高和體重配對。'),
-    refs,analysis(p,v,parts,sum,max),el('h2','','其他相似的寶可夢'),rest);
+    refs);
+  box.querySelector('.profile').after(shareControls(p,v,user));
+  const extra=el('section','card extra',el('h2','','其他相似的寶可夢'),rest);
+  const math=analysis(p,v,parts,sum,max);math.classList.add('card','extra');
+  document.querySelectorAll('.extra').forEach(e=>e.remove());
+  box.after(math,extra);
 }
 $('f').onsubmit=e=>{
   e.preventDefault();const h=+$('h').value,w=+$('w').value;
@@ -230,7 +235,7 @@ $('f').onsubmit=e=>{
   $('err').textContent=bad?bad[1]:'';if(bad){$(bad[0]).focus();return}
   user={h:h/100,w,c:$('c').value,d:$('d').value,k:$('k').value,m:$('m').value,p:$('p').value};
   last=D.map(p=>({p,...score(p,user)})).sort((a,b)=>b.v-a.v||a.p.id-b.p.id).slice(0,6);
-  show(0);if(innerWidth<=800)$('res').scrollIntoView();
+  show(0);if(innerWidth<=900||$('res').getBoundingClientRect().top<0)$('res').scrollIntoView();
 };
 let lim=60,flat=false;
 const blank=$('res').innerHTML;
@@ -241,7 +246,7 @@ function modeButton(){
   return b;
 }
 $('catalog').querySelector('h2').append(modeButton());
-$('f').onreset=()=>{last=[];$('err').textContent='';$('res').classList.remove('on');$('res').innerHTML=blank};
+$('f').onreset=()=>{last=[];document.querySelectorAll('.extra').forEach(e=>e.remove());$('err').textContent='';$('res').classList.remove('on');$('res').innerHTML=blank};
 for(const id of ['quiz','dex'])$(id).onclick=()=>{
   const isDex=id==='dex';
   $('catalog').hidden=!isDex;
