@@ -193,3 +193,7 @@ h1{font-size:40px;margin-bottom:6px}
 .family .thumb{height:40px;width:40px}
 .giantNote{font-size:14px;color:var(--sub);padding:10px;background:var(--field);border-radius:10px}
 @media(max-width:520px){.references .official{font-size:14px}.avatarBox:has(#avatar:not([hidden])){width:86px;height:86px}}
+.openingStage{width:min(100%,370px);aspect-ratio:1;margin:auto 0;position:relative}
+.openingSurface{display:block;width:100%;height:auto;pointer-events:none}
+.skipOpen{padding:5px 16px;min-height:36px;border:1px solid var(--line);border-radius:99px;font-size:14px;color:var(--ac);font-weight:700}
+@media(max-width:540px){.openingStage{max-width:295px}}

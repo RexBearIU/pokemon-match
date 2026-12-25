@@ -14,6 +14,7 @@ function setupIdentity(){
    else link.removeAttribute('href');
  }
  let timer;
+ document.getElementById('f').addEventListener('submit',()=>clearTimeout(timer),true);
  function syncPhoto(){
    $('options').hidden=!identity.avatar;
    const data=identity.avatar?describePhoto(thumb,true):null;
@@ -174,6 +175,7 @@ function shareControls(p,v,trainer){
   group.append(row,el('div','shareFoot',el('label','',include,'圖中包含我的身高體重'),preview,status));
   return group;
 }
+
 
 
 

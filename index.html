@@ -157,7 +157,7 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 </section>
 <p class="sub small" style="margin-top:20px">配對只在你的瀏覽器內計算，不會上傳個人資料。數值整理自公開的寶可夢資料庫（<a href="https://pokeapi.co/" target="_blank" rel="noopener noreferrer">資料來源</a>），插圖來自 <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener noreferrer">PokeAPI 圖庫</a>。含 97 筆 Mega 與 34 筆超極巨化。異色和特殊型態的代表色由圖片估算，缺少某一畫風時沿用另一版本。寶可夢的名稱與形象屬於其權利人，這是非官方的趣味網頁。</p>
 </main>
-<script src="extra.js"></script><script src="mega.js"></script><script src="features.js"></script><script src="vision.js"></script><script src="share.js"></script><script src="data.js"></script>
+<script src="extra.js"></script><script src="opening.js"></script><script src="mega.js"></script><script src="features.js"></script><script src="vision.js"></script><script src="share.js"></script><script src="data.js"></script>
 <script>
 const $=i=>document.getElementById(i),D=window.POKEMON||[];
 const TYPE=['','一般','格鬥','飛行','毒','地面','岩石','蟲','幽靈','鋼','火','水','草','電','超能力','冰','龍','惡','妖精'];
@@ -326,13 +326,14 @@ $('f').onsubmit=e=>{
   const bad=!(h>=30&&h<=272)?['h','身高請填 30 到 272 公分。']:!(w>=2&&w<=650)?['w','體重請填 2 到 650 公斤。']:null;
   $('err').textContent=bad?bad[1]:'';if(bad){$(bad[0]).focus();return}
   user={h:h/100,w,c:$('c').value,d:$('d').value,k:$('k').value,m:$('m').value,p:$('p').value};
-  rankMatches();
+  rankMatches(true);
   if(innerWidth<=900||$('res').getBoundingClientRect().top<0)$('res').scrollIntoView();
 };
-function rankMatches(){
+function rankMatches(animate=false){
+  stopOpening();
   user.photo=identity.avatar&&$('usePhoto').checked?describePhoto(identity.avatar,true):null;
   last=matchForms();
-  show(0);
+  if(animate)startOpening();else show(0);
 };
 for(const id of ['tone','evolution'])$(id).onchange=()=>{if(last.length)rankMatches()};
 let lim=60,flat=false;
@@ -344,8 +345,9 @@ function modeButton(){
   return b;
 }
 $('catalog').querySelector('h2').append(modeButton());
-$('f').onreset=()=>{last=[];document.querySelectorAll('.extra').forEach(e=>e.remove());$('err').textContent='';$('res').classList.remove('on','spark');$('res').innerHTML=blank};
+$('f').onreset=()=>{stopOpening();last=[];document.querySelectorAll('.extra').forEach(e=>e.remove());$('err').textContent='';$('res').classList.remove('on','spark');$('res').innerHTML=blank};
 for(const id of ['quiz','dex'])$(id).onclick=()=>{
+  if(opening)opening.finish();
   const isDex=id==='dex';
   $('catalog').hidden=!isDex;
   document.querySelector('.cols').hidden=isDex;
