@@ -25,7 +25,7 @@ function startOpening(){
  stage.replaceChildren(surface);
  const winner=last[0].p;
  const mega=winner.kind==='mega',shiny=!!winner.shiny;
- const duration=mega||shiny?2.18:1.85;
+ const duration=mega||shiny||winner.r?2.18:1.85;
  const title=box.querySelector('h3');
  title.textContent='配對揭曉中…';
  const skip=el('button','skipOpen','跳過動畫');
@@ -50,9 +50,20 @@ function startOpening(){
    if(t>=duration)return run.finish();
    if(t>.68&&!run.unlocked){
      run.unlocked=true;
-     title.textContent=mega&&shiny?'異色 × Mega 進化！':shiny?'異色現身！':mega?'Mega 進化！':'即將揭曉！';
+     title.textContent=winner.r===2?'幻之光域！':winner.r===1?'傳說降臨！':mega&&shiny?'異色 × Mega 進化！':shiny?'異色現身！':mega?'Mega 進化！':'即將揭曉！';
    }
    paintReveal(c,t,shiny,mega,duration);
+   if(winner.r&&t>.48){
+     c.save();c.translate(400,380);c.globalAlpha=Math.min(1,(t-.48)*3,(duration-t)*4);
+     const myth=winner.r===2;c.strokeStyle=myth?'#bd72fe':'#fcb323';c.lineWidth=5;
+     c.shadowColor=c.strokeStyle;c.shadowBlur=12;
+     for(let i=0;i<3;i++){
+       c.rotate(t*.65+i*2.1);c.beginPath();
+       if(myth)c.ellipse(0,0,300,109,0,0,Math.PI*2);
+       else c.arc(0,0,232+24*i,t,t+4.8);
+       c.stroke();c.fillStyle='#fff';c.fillRect(265,-9,18,18);
+     }c.restore();
+   }
    run.frame=requestAnimationFrame(frame);
  }
  frame(start);

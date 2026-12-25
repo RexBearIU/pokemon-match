@@ -1,0 +1,109 @@
+let duo=null,second=null,paired=false;
+function answers(prefix=''){
+ const value=id=>$(prefix+id).value;
+ const u={h:+value('h')/100,w:+value('w')};
+ for(const key of ['c','p',...Object.keys(LIFE)])u[key]=value(key);
+ return u;
+}
+function setupDuo(){
+ for(const key of ['c','d','k','m','p','social','habit']){
+   const node=$(key).closest('label').cloneNode(true);
+   node.querySelector('select').id='b'+key;
+   $('partnerFields').append(node);
+ }
+ for(const id of ['solo','together'])$(id).onclick=()=>{
+   paired=id==='together';$('partner').hidden=!paired;
+   $('solo').setAttribute('aria-pressed',!paired);$('together').setAttribute('aria-pressed',paired);
+   $('submitLabel').textContent=paired?'測試雙人契合度':'開始配對';
+   if(paired)$('partner').open=true;
+   if(last.length){stopOpening();last=[];second=duo=null;clearResult()}
+ };
+}
+function bond(a,b){
+ const values=Object.keys(LIFE).concat(['c','p']).filter(k=>user[k]!==''&&second[k]!=='');
+ const agreement=values.length?values.filter(k=>user[k]===second[k]).length/values.length:0;
+ const spread=a.s6.reduce((sum,n,i)=>sum+Math.abs(n-b.s6[i]),0)/6;
+ const similar=1-Math.min(1,spread/90);
+ const variation=a.t.some(t=>b.t.includes(t))?1:.65;
+ const score=Math.round(100*(.6*similar+.4*variation+(values.length?.6*agreement:0))/(values.length?1.6:1));
+ return {score,spread,values,agreement,similar,variation};
+}
+function comparePanel(a,b){
+ const info=bond(a,b),card=el('div','bond');
+ const member=m=>{const item=button('',()=>detail(m),'member');item.append(art(m),el('strong','',m.n));return item};
+ const heading=info.score>=80?'默契十足':info.score>=60?'各有所長':'反差拍檔';
+ card.append(el('div','partners',member(a),el('div','',el('b','',info.score+'%'),el('small','',heading)),member(b)),
+ el('p','small','雙人契合度 · '+(info.values.length?'共同作答 '+info.values.length+' 題，答案一致 '+Math.round(info.agreement*100)+'%。':'沒有共同作答的選填題，依雙方配對結果計算。')),
+ el('details','',el('summary','','契合度怎麼算？'),el('p','small','能力相似度 '+Math.round(100*info.similar)+'%（六項能力平均差每 90 點扣滿），權重 60。屬性有重疊得 100%，無重疊得 65%，權重 40。若有共同作答，另加答案一致率，權重 60。以加權平均計算，僅供娛樂。')));
+ return card;
+}
+const temperaments=['沉著的守護者','果決的行動派','可靠的規劃者','靈活的點子王','冷靜的觀察家','敏捷的探險家'];
+const behavior=['你願意為在乎的事慢慢累積，朋友遇到難關時也能靠你撐場。','遇到挑戰時，你常常是第一個站出來試的人。','你擅長先想好退路，讓同行的人放心往前走。','你喜歡換個角度思考，常在意想不到的地方發現解法。','你不急著回應，觀察到關鍵細節再開口。','你喜歡把想法立刻化成行動，邊試邊調整。'];
+function character(p,u){
+ const best=p.s6.indexOf(Math.max(...p.s6)),style=u.p===''?best:+u.p;
+ const extra=u.social!==''?['在團體裡，你會主動把大家聚在一起。','你更喜歡和熟悉的人聊得深入。','你習慣先聽，再找適合的時機加入。'][+u.social]:u.d!==''?'你的充電方式是「'+LIFE.d[u.d][0]+'」。':'';
+ return {title:temperaments[style],text:behavior[style]+extra};
+}
+function explanation(r){
+ const p=r.p,traits=Object.keys(LIFE).filter(q=>user[q]!==''&&LIFE[q][user[q]][1].some(t=>p.t.includes(t)));
+ const notes=traits.map(q=>LIFE[q][user[q]][0]);
+ if(user.c!==''&&p.c==user.c)notes.push(COLOR[p.c]+'色系');
+ if(user.photo&&photoScore(p,user.photo)>16)notes.push('照片色調與紋理相近');
+ const m=measure(p),height=Math.abs(Math.round((m.h-user.h)*100)),weight=+Math.abs(m.w-user.w).toFixed(1);
+ return notes.slice(0,1).concat(['身高差 '+height+' 公分','體重差 '+weight+' 公斤']).join(' · ');
+}
+function resultsList(k){
+ const rest=el('div');rest.id='rest';
+ last.forEach((r,i)=>{
+   const b=button('',()=>{show(i);$('res').scrollIntoView()});
+   b.setAttribute('aria-pressed',i===k);
+   b.append(el('small','rank',String(i+1).padStart(2,'0')),art(r.p),el('span','',el('strong','',r.p.n),el('small','',explanation(r))),el('b','',Math.round(r.v*100)+'%'));
+   rest.append(b);
+ });
+ return rest;
+}
+function enhanceResult(p,k){
+ const profile=$('res').querySelector('.profile');
+ const id=p.t[0],glyph=['','●','◆','〰','◌','⬟','⬢','✧','☾','✦','♨','○','❧','ϟ','◎','❄','✴','☽','✧'][id];
+ const layer=el('div','motif element'+id);
+ layer.setAttribute('aria-hidden','true');
+ for(let i=0;i<11;i++){
+   const dot=el('i','',glyph);
+   dot.style.cssText='left:'+(i*31%99)+'%;top:'+(i*47%91)+'%;font-size:'+(12+i%4*7)+'px;animation-delay:-'+i*.47+'s';
+   layer.append(dot);
+ }
+ profile.append(layer);
+ profile.classList.toggle('foil',!!p.shiny);
+ profile.style.setProperty('--light',TC[p.t[1]||((id+5)%18+1)]);
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ profile.onpointermove=e=>{
+   if(reduced.matches||e.pointerType==='touch')return;
+   const r=profile.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+   profile.style.transform='perspective(900px) rotateY('+(x-.5)*9+'deg) rotateX('+(y-.5)*-9+'deg)';
+   profile.style.setProperty('--shine',x*100+'%');
+ };
+ profile.onpointerleave=()=>{profile.style.transform='';profile.style.removeProperty('--shine')};
+ const read=character(p,user),options=el('div','resultBar',fav(p),button('圖鑑詳情',()=>detail(p)),button('重新測驗',()=>{$('reset').click();$('f').scrollIntoView();$('h').focus({preventScroll:true})}));
+ const summary=el('div','traits',el('strong','',read.title),el('p','',read.text));
+ if($('tone').value==='lucky')summary.append(el('small','sub',p.shiny?'隨機邂逅成功！這次是異色。':'這次遇到一般色。重新送出即可再試。'));
+ if(user.p===''&&user.social===''&&user.d==='')summary.append(el('small','sub','依配對寶可夢的最高能力值生成的趣味評語。'));
+ if(duo)profile.after(comparePanel(p,duo.p));
+ profile.after(options,summary);
+}
+function clearResult(){
+ document.querySelectorAll('.extra').forEach(e=>e.remove());
+ $('res').classList.remove('on','spark');$('res').innerHTML=blank;
+}
+function configureLayout(){
+ setupBook();setupDuo();
+ const fold=(target,title,open=false)=>{
+   const wrapper=el('details','fold',el('summary','',title));target.before(wrapper);wrapper.append(target);wrapper.open=open;return wrapper;
+ };
+ const life=$('c').closest('.two');life.previousElementSibling.remove();
+ const prefs=fold(life,'生活與性格 · 選填');
+ const formats=fold($('tone').closest('.two'),'型態、異色與隨機邂逅');
+ const personal=fold(document.querySelector('.personal'),'照片分析與 IG · 選填',innerWidth>680);
+ $('f').addEventListener('reset',()=>{duo=second=null;$('solo').click();prefs.open=formats.open=false;personal.open=innerWidth>680;sharePrefs={ratio:'1080',shareIG:true,shareHeight:false,shareWeight:false}});
+ $('tone').add(new Option('隨機邂逅（1/16）','lucky'));
+}
+
