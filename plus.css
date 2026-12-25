@@ -212,3 +212,31 @@ header .wrap{padding-top:15px}
 #f #partner .secondPhoto{margin-bottom:6px}
 #f .two{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:370px){#f .two{column-gap:8px}#f .two select{font-size:14px}#f input[type=number]{font-size:15px;padding-left:7px}}
+
+/* Keep each desktop column independent as details open and close. */
+.inputColumn,.outcomeColumn{display:contents}
+#editMatch{display:none}
+@media(max-width:900px){
+ .cols{grid-template-columns:minmax(0,1fr)}
+ .inputColumn>.extra{order:4}
+}
+@media(min-width:901px){
+ .cols:has(#res.on){align-items:start}
+ .cols:has(#res.on) :is(.inputColumn,.outcomeColumn){display:flex;flex-direction:column;gap:16px;min-width:0}
+ .cols:has(#res.on) #editMatch{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;background:var(--card);color:var(--ac);border:1px solid var(--line);font-weight:800;padding:14px 20px;border-radius:16px}
+ #editMatch:after{content:'＋';font-size:20px;line-height:1}
+ #editMatch[aria-expanded=true]:after{content:'−'}
+ .cols:has(#res.on) #editMatch[aria-expanded=false]+#f{display:none}
+ .cols:has(#res.on) :is(#f,#res.on){align-self:stretch;margin:0}
+ .cols:has(#res.on) .inputColumn .extra{margin:0}
+ .analysisFold .an{padding:14px;margin:16px 0 0;box-shadow:none}
+ .cols:has(#res.on) .an h2{margin-bottom:8px}
+ .cols:has(#res.on) #rest button{padding:10px 12px;gap:12px}
+ .cols:has(#res.on) #rest button span{min-width:0}
+ .cols:has(#res.on) #rest button small{white-space:normal}
+ .cols:has(#res.on) #rest button[aria-pressed=true]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 10%,var(--card))}
+}
+
+@media(min-width:901px) and (min-height:760px){
+ .cols:has(#res.on) .inputColumn:has(#editMatch[aria-expanded=false]){position:sticky;top:14px}
+}
