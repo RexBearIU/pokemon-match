@@ -326,8 +326,9 @@ function shareControls(p,v,trainer){
   function action(title,path,kind){
     const b=el('button',kind,title);b.type='button';
     b.insertAdjacentHTML('afterbegin','<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>');
-    b.onclick=async()=>{
-      if(!ready)return;
+    b.onclick=async event=>{
+      if(!dialog.open||!ready||img.hidden||!img.complete||!img.naturalWidth)return;
+      if(event.detail>1)return;
       const png=ready;
       status.textContent='正在製作圖片…';b.disabled=true;
       try{
@@ -352,12 +353,12 @@ function shareControls(p,v,trainer){
   }
   action('複製','M8 8H21V21H8ZM4 16H3V3H16V4','copy');
   action('下載','M12 3V15M7 10L12 15 17 10M3 16V21H21V16','save');
-  if(native)action('分享','M12 15V3M7 8L12 3 17 8M5 11H3V21H21V11H19','native');
+  if(native)action('系統分享','M12 15V3M7 8L12 3 17 8M5 11H3V21H21V11H19','native');
 
-  const primary=el('button','quickShare','分享結果');
+  const primary=el('button','quickShare','預覽分享卡');
   primary.type='button';primary.setAttribute('aria-haspopup','dialog');
   const close=el('button','closePreview','關閉');close.type='button';
-  const title=el('strong','','分享卡預覽');
+  const title=el('strong','',duo?'雙人分享卡預覽':'分享卡預覽');
   const img=new Image();img.alt='配對分享圖預覽';
   group.append(settings);
   const dialog=el('dialog','shareDialog',el('div','previewTitle',title,close),img,panel,status,row);
@@ -365,6 +366,7 @@ function shareControls(p,v,trainer){
   let ready=null,version=0,timer,url;
   function resetPreview(){
     clearTimeout(timer);version++;ready=null;
+    row.hidden=true;
     for(const b of row.children)b.disabled=true;
     img.hidden=true;img.removeAttribute('src');
     if(url)URL.revokeObjectURL(url);
@@ -380,8 +382,11 @@ function shareControls(p,v,trainer){
         if(current!==version||!dialog.isConnected)return;
         url=URL.createObjectURL(blob);img.src=url;
         await img.decode();
-        if(current!==version)return;
-        img.hidden=false;ready=blob;status.textContent='';
+        if(current!==version||!dialog.open)return;
+        img.hidden=false;status.textContent='';
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        if(current!==version||!dialog.open)return;
+        ready=blob;row.hidden=false;
         for(const b of row.children)b.disabled=false;
       }catch{
         if(current===version)status.textContent='無法產生預覽，請關閉後重試。';
@@ -392,6 +397,6 @@ function shareControls(p,v,trainer){
 
   close.onclick=()=>dialog.close();
   dialog.onclose=()=>{resetPreview();panel.open=false};
-  primary.onclick=()=>{dialog.showModal();refresh()};
+  primary.onclick=()=>{refresh();dialog.showModal()};
   return el('div','sharePanel',primary,dialog);
 }

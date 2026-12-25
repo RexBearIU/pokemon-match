@@ -259,3 +259,7 @@ header .wrap{padding-top:15px}
 .resultTools .shareDialog .actions button{width:auto;margin:0;padding:8px;font-size:14px;min-width:0}
 .shareDialog .actions button:disabled{opacity:.5;cursor:wait}
 body:has(.shareDialog[open]){overflow:hidden}
+
+.resultTools .shareDialog .actions[hidden]{display:none}
+.resultTools .shareDialog .actions .native{flex-grow:1.35}
+@media(max-width:370px){.resultTools .shareDialog .actions button{padding-inline:5px;font-size:13px}}
