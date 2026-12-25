@@ -54,7 +54,7 @@ function comparePanel(a,b){
  card.append(el('div','partners',member(a,identity,last.find(r=>r.p.id===a.id).v,"第一位"),el('div','',el('b','',info.score+'%'),el('small','',heading)),member(b,partnerIdentity,duo.v,"第二位")),
  el('p','small','雙人契合度 · '+(info.values.length?'共同作答 '+info.values.length+' 題，答案一致 '+Math.round(info.agreement*100)+'%。':'這次依兩隻寶可夢的能力和屬性計算。')),
  el('details','',el('summary','','契合度怎麼算？'),el('p','small','能力相似度 '+Math.round(100*info.similar)+'%（六項能力平均差每 90 點扣滿），權重 60。屬性有重疊得 100%，無重疊得 65%，權重 40。若有共同作答，另加答案一致率，權重 60。以加權平均計算，僅供娛樂。')));
- if(user.photo||second.photo)card.append(el('p','small','照片得分 · 第一位 '+(user.photo?photoScore(a,user.photo).toFixed(1)+'/25':'未計分')+' · 第二位 '+(second.photo?photoScore(b,second.photo).toFixed(1)+'/25':'未計分')));
+ if(user.photo||second.photo)card.append(el('p','small','照片得分 · 第一位 '+(user.photo?photoScore(a,user.photo).toFixed(1)+'/60':'未計分')+' · 第二位 '+(second.photo?photoScore(b,second.photo).toFixed(1)+'/60':'未計分')));
  return card;
 }
 const temperaments=['沉著的守護者','果決的行動派','可靠的規劃者','靈活的點子王','冷靜的觀察家','敏捷的探險家'];
@@ -68,9 +68,13 @@ function explanation(r){
  const p=r.p,traits=Object.keys(LIFE).filter(q=>user[q]!==''&&LIFE[q][user[q]][1].some(t=>p.t.includes(t)));
  const notes=traits.map(q=>LIFE[q][user[q]][0]);
  if(user.c!==''&&p.c==user.c)notes.push(COLOR[p.c]+'色系');
- if(user.photo&&photoScore(p,user.photo)>16)notes.push('照片色調與紋理相近');
- const m=measure(p),height=Math.abs(Math.round((m.h-user.h)*100)),weight=+Math.abs(m.w-user.w).toFixed(1);
- return notes.slice(0,1).concat(['身高差 '+height+' 公分','體重差 '+weight+' 公斤']).join(' · ');
+ if(user.photo){
+   const values=photoParts(p,user.photo);
+   notes.unshift(visualNames[values.indexOf(Math.max(...values))]+'相近');
+ }
+ if(bodyFit(p,user)>.8)notes.push('相對體型接近');
+ return [...notes,...p.t.map(t=>TYPE[t]+'屬性'),SHAPE[p.s]].slice(0,2).join(' · ');
+
 }
 function resultsList(k){
  const rest=el('div');rest.id='rest';
@@ -118,6 +122,7 @@ function enhanceResult(p,k){
  share.remove();
  options.after(tools);
  const more=el('details','fold analysisFold',el('summary','','配對細節'));
+ more.open=true;
  while(summary.nextElementSibling && summary.nextElementSibling!==refs)more.append(summary.nextElementSibling);
  refs.before(more);
  if(duo)profile.after($('res').querySelector('.bond'));

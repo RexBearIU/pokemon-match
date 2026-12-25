@@ -37,11 +37,16 @@ function describePhoto(image,portrait=false){
 function photoParts(p,photo){
  const ref=VISUAL[p.id];
  const overlap=data=>Math.min(1,ref.slice(0,15).reduce((s,n,i)=>s+Math.min(n,data[i]),0));
- const color=.5*overlap(photo)+.25*overlap(photo.hair||photo)+.25*overlap(photo.clothes||photo);
- const shape=Math.max(0,1-Math.abs(ref[18]-photo[18])-Math.abs(ref[19]-photo[19]));
- return [color,...[15,16,17].map(i=>Math.max(0,1-Math.abs(ref[i]-photo[i])*(i===17?3:1))),shape];
+ const color=.4*overlap(photo)+.3*overlap(photo.hair||photo)+.3*overlap(photo.clothes||photo);
+ const roundness=a=>Math.min(1,a[19]/.785)*Math.max(0,1-2*Math.abs(a[18]-.5));
+ const softness=a=>.45*a[15]+.3*(1-a[16])+.25*(1-a[17]);
+ const near=(a,b,k)=>Math.max(0,1-k*Math.abs(a-b));
+ const outline=.5*near(photo[18],ref[18],2)+.5*near(photo[19],ref[19],1.4);
+ return [color,near(photo[15],ref[15],1.6),near(photo[16],ref[16],1.4),
+   near(photo[17],ref[17],3),outline,near(roundness(photo),roundness(ref),1.3),
+   near(softness(photo),softness(ref),2)];
 }
-const visualNames=['配色','明暗','鮮豔度','紋理','輪廓'],visualWeights=[11,4,4,3,3];
+const visualNames=['配色','明暗','鮮豔度','紋理','輪廓','圓潤度','柔和度'],visualWeights=[23,7,6,5,6,7,6];
 function photoScore(p,photo){return photoParts(p,photo).reduce((sum,n,i)=>sum+n*visualWeights[i],0)}
 function palette(photo){
  return photo.slice(0,15).map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]).filter(([v])=>v>.045).slice(0,3).map(([,i])=>['紅','橘','黃','黃綠','綠','青綠','青','天藍','藍','紫','洋紅','粉紅','黑','灰','白'][i]+'色').join('、');

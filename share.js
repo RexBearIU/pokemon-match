@@ -65,8 +65,8 @@ function setupIdentity(identity,prefix){
    const data=active?describePhoto(preview,true):null;
    identity.features=data;preview.hidden=!data;
    const note=phase==='pending'?'正在分析髮色和服裝…':phase==='failed'?'人物分割無法使用。':cutout?'裁切範圍內沒有人物。':'未偵測到人物。';
-   $('palette').textContent=data?'採樣色調 · '+palette(data)+'（25 分）':!active?'':note+(phase==='pending'?'':'照片暫不計分。取消「只分析人物」即可改用整張裁切照。');
-   if(data&&only.checked&&cutout)$('palette').textContent=regions(cutout,geometry,data)+' · 依裁切範圍估算';
+   $('palette').textContent=data?'採樣色調 · '+palette(data)+'（占 60%）':!active?'':note+(phase==='pending'?'':'照片暫不計分。取消「只分析人物」即可改用整張裁切照。');
+   if(data&&only.checked&&cutout)$('palette').textContent=regions(cutout,geometry,data)+' · 照片占 60%';
    clearTimeout(timer);
    if(last.length&&(!prefix||paired))timer=setTimeout(()=>{if(last.length&&(!prefix||paired))rankMatches()},120);
  }
