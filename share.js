@@ -13,20 +13,29 @@ function setupIdentity(){
    if(valid)link.href='https://www.instagram.com/'+match[1]+'/';
    else link.removeAttribute('href');
  }
+ let timer;
+ function syncPhoto(){
+   $('options').hidden=!identity.avatar;
+   const data=identity.avatar?describePhoto(thumb,true):null;
+   $('palette').textContent=data&&$('usePhoto').checked?'主要色調　'+palette(data)+'　｜　照片滿分 25 分':'';
+   clearTimeout(timer);
+   if(last.length)timer=setTimeout(()=>{if(last.length)rankMatches()},120);
+ }
+ $('usePhoto').onchange=syncPhoto;
  function render(){
    const ctx=thumb.getContext('2d');
    ctx.clearRect(0,0,320,320);
    thumb.hidden=!source;$('placeholder').toggleAttribute('hidden',!!source);
    $('crop').hidden=!source;
    $('upload').textContent=source?'更換照片':'上傳照片';
-   if(!source){identity.avatar=null;return}
+   if(!source){identity.avatar=null;syncPhoto();return}
    const factor=320/Math.min(source.width,source.height)*Number(zoom.value);
    const w=source.width*factor,h=source.height*factor;
    const limit=(d,n)=>Math.max(-d,Math.min(d,n));
    x=limit((w-320)/2,x);y=limit((h-320)/2,y);
-   ctx.fillStyle='#e1f3ff';ctx.fillRect(0,0,320,320);
+   
    ctx.drawImage(source,(320-w)/2+x,(320-h)/2+y,w,h);
-   identity.avatar=thumb;
+   identity.avatar=describePhoto(thumb,true)?thumb:null;syncPhoto();
  }
  function clear(){
    ++version;source=null;picker.value='';message.textContent='';zoom.value=1;x=y=0;render();
@@ -52,7 +61,7 @@ function setupIdentity(){
    try{
      const img=new Image();img.src=url;await img.decode();
      if(id!==version)return;
-     source=img;x=y=0;zoom.value=1;render();message.textContent='';
+     source=img;x=y=0;zoom.value=1;render();message.textContent=identity.avatar?'':'裁切範圍內沒有可分析的圖片，請調整位置。';
    }catch{if(id===version)message.textContent='無法讀取這張照片，請換一張圖片。'}
    finally{URL.revokeObjectURL(url)}
  };
@@ -62,7 +71,7 @@ function setupIdentity(){
 document.addEventListener('DOMContentLoaded',setupIdentity);
 // Export a self-contained PNG. Only include trainer measurements on explicit opt-in.
 async function resultPNG(p,v,trainer,illustrated){
-  const {handle,avatar}=identity;
+  const handle=identity.handle,avatar=$('showPhoto').checked?identity.avatar:null;
   const style=illustrated?'art':'home';
   const img=new Image();
   if(location.protocol==='file:'){
@@ -165,6 +174,7 @@ function shareControls(p,v,trainer){
   group.append(row,el('div','shareFoot',el('label','',include,'圖中包含我的身高體重'),preview,status));
   return group;
 }
+
 
 
 

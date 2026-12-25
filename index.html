@@ -116,12 +116,16 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 <div class="personal">
 <div class="identity">
 <div class="avatarBox"><canvas id="avatar" width="320" height="320" hidden aria-label="拖曳調整大頭貼"></canvas><svg id="placeholder" width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg></div>
-<label>IG 帳號（選填）<input id="ig" autocomplete="off" autocapitalize="none" spellcheck="false" type="text" placeholder="@帳號或個人頁網址"></label>
+<div class="photoTitle">照片配對 <small>選填</small><div class="notice">拖曳或縮放照片，讓主體靠近中央。</div></div>
 <button type="button" id="upload">上傳照片</button><input hidden type="file" id="photo" accept="image/jpeg,image/png,image/webp">
 </div>
 <div id="crop" hidden><label>縮放<input id="zoom" type="range" min="1" max="4" value="1" step=".05"></label><span>拖曳頭像調整位置</span><button id="remove" type="button">移除</button></div>
-<div id="photoMsg" role="status"></div><div id="igWarning" hidden>帳號格式不符，分享圖將略過帳號。</div>
-<div class="notice">帳號和照片會顯示在分享圖上。頭像需自行上傳。 <a id="igLink" target="_blank" rel="noopener noreferrer" hidden>開啟 IG 個人頁</a></div>
+<div id="options" hidden>
+<label><input type="checkbox" id="usePhoto" checked>照片納入配對</label>
+<label><input type="checkbox" id="showPhoto" checked>分享圖顯示照片</label>
+<div id="palette"></div></div>
+<div id="photoMsg" role="status"></div><label>IG 帳號（選填）<input id="ig" autocomplete="off" autocapitalize="none" spellcheck="false" type="text" placeholder="@帳號或個人頁網址"></label><div id="igWarning" hidden>帳號格式不符，分享圖將略過帳號。</div>
+<div class="notice">帳號只顯示在分享圖，不影響配對。 <a id="igLink" target="_blank" rel="noopener noreferrer" hidden>開啟 IG 個人頁</a></div>
 </div><p class="sub small">生活偏好 <span>選填</span></p>
 <div class="two">
 <label>喜歡的顏色<select id="c"></select></label>
@@ -148,7 +152,7 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 </section>
 <p class="sub small" style="margin-top:20px">配對只在你的瀏覽器內計算，不會上傳個人資料。數值整理自公開的寶可夢資料庫（<a href="https://pokeapi.co/" target="_blank" rel="noopener noreferrer">資料來源</a>），插圖來自 <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener noreferrer">PokeAPI 圖庫</a>。數值採各寶可夢的預設型態。寶可夢的名稱與形象屬於其權利人，這是非官方的趣味網頁。</p>
 </main>
-<script src="share.js"></script><script src="data.js"></script>
+<script src="features.js"></script><script src="vision.js"></script><script src="share.js"></script><script src="data.js"></script>
 <script>
 const $=i=>document.getElementById(i),D=window.POKEMON||[];
 const TYPE=['','一般','格鬥','飛行','毒','地面','岩石','蟲','幽靈','鋼','火','水','草','電','超能力','冰','龍','惡','妖精'];
@@ -179,6 +183,7 @@ const link=(p,t)=>{const a=el('a','',t);a.href='https://wiki.52poke.com/zh-hant/
 function score(p,u){
   const dh=Math.log(p.h/u.h),dw=Math.log(p.w/u.w);
   const parts=[['身高體重',60*Math.exp(-(dh*dh/.18+dw*dw/.32)),60]];
+  if(u.photo)parts.push(["照片特徵",photoScore(p,u.photo),25]);
   const add=(n,on,wt,v)=>{if(on!=='')parts.push([n,wt*v,wt])};
   add('喜歡的顏色',u.c,12,p.c==u.c?1:0);
   for(const q in LIFE)add(QN[q],u[q],WT[q],u[q]!==''&&LIFE[q][u[q]][1].some(t=>p.t.includes(t))?1:0);
@@ -197,6 +202,8 @@ function analysis(p,v,parts,sum,max){
   const H=(p.h/user.h).toFixed(3),W=(p.w/user.w).toFixed(3);
   return el('div','an',el('h2','','分析公式'),tb,
     el('p','fx','相似度＝總分 ÷ 滿分＝'+f(sum)+' ÷ '+max+'＝'+Math.round(v*100)+'%'),
+    ...(user.photo?[el('p','fx','照片得分＝'+photoParts(p,user.photo).map((n,i)=>['配色','明暗','鮮豔度','紋理'][i]+' '+f(n*[13,5,4,3][i])+'／'+[13,5,4,3][i]).join(' ＋ ')),
+    el('p','sub','取圓形裁切範圍，中央權重較高。比較各色占比的重疊程度、平均亮度、飽和度和相鄰像素的色差。使用固定的立體版圖片作比較。')]:[]),
     el('p','fx','身高體重得分＝60 × e^−（ln(身高比)² ÷ 0.18＋ln(體重比)² ÷ 0.32）'),
     el('p','sub','身高比 '+H+'，體重比 '+W+'（牠 ÷ 你）。越接近 1 越像，兩個都是 1 就拿滿 60 分。沒回答的問題不列入滿分。生活偏好符合就拿該項滿分。做事風格依對應能力值的排名計分，每低一名少 1.2 分，同分並列。這是趣味公式，沒有科學根據。'));
 }
@@ -217,6 +224,11 @@ function show(k){
   const {p,v,parts,sum,max}=last[k],box=$('res'),dot=el('span','dot');dot.style.background=HEX[p.c];
   box.classList.add('on');box.style.setProperty('--tc',TC[p.t[0]]);
   const why=[];
+  if(user.photo){
+    const matches=photoParts(p,user.photo);
+    const best=['配色','明暗','鮮豔度','紋理'][matches.indexOf(Math.max(...matches))];
+    why.push('照片與'+p.n+'的'+best+'最接近，照片得分 '+photoScore(p,user.photo).toFixed(1)+'／25');
+  }
   if(user.c!==''&&p.c==user.c)why.push('你喜歡'+COLOR[p.c]+'色，牠剛好是'+COLOR[p.c]+'色系');
   for(const q in LIFE)if(user[q]!==''){const [n,ts]=LIFE[q][user[q]],t=p.t.find(t=>ts.includes(t));if(t)why.push('你選了「'+n+'」，和牠的'+TYPE[t]+'屬性很搭')}
   if(user.p!==''&&p.s6[user.p]===Math.max(...p.s6))why.push('你們做事都「'+STYLE[user.p]+'」');
@@ -234,6 +246,16 @@ function show(k){
     refs);
   box.querySelector('.profile').after(shareControls(p,v,user));
   const extra=el('section','card extra',el('h2','','其他相似的寶可夢'),rest);
+  if(user.photo){
+    const details=el('div','photoBreakdown',el('strong','','照片比對'));
+    const scores=photoParts(p,user.photo);
+    for(const [i,title] of ['配色','明暗','鮮豔度','紋理'].entries()){
+      const points=[13,5,4,3][i],meter=el('progress');
+      meter.max=1;meter.value=scores[i];meter.setAttribute('aria-label',title);
+      details.append(el('div','breakRow',title,meter,el('b','',(scores[i]*points).toFixed(1)+' / '+points)));
+    }
+    refs.before(details);
+  }
   const math=analysis(p,v,parts,sum,max);math.classList.add('card','extra');
   document.querySelectorAll('.extra').forEach(e=>e.remove());
   box.after(math,extra);
@@ -243,8 +265,13 @@ $('f').onsubmit=e=>{
   const bad=!(h>=30&&h<=272)?['h','身高請填 30 到 272 公分。']:!(w>=2&&w<=650)?['w','體重請填 2 到 650 公斤。']:null;
   $('err').textContent=bad?bad[1]:'';if(bad){$(bad[0]).focus();return}
   user={h:h/100,w,c:$('c').value,d:$('d').value,k:$('k').value,m:$('m').value,p:$('p').value};
+  rankMatches();
+  if(innerWidth<=900||$('res').getBoundingClientRect().top<0)$('res').scrollIntoView();
+};
+function rankMatches(){
+  user.photo=identity.avatar&&$('usePhoto').checked?describePhoto(identity.avatar,true):null;
   last=D.map(p=>({p,...score(p,user)})).sort((a,b)=>b.v-a.v||a.p.id-b.p.id).slice(0,6);
-  show(0);if(innerWidth<=900||$('res').getBoundingClientRect().top<0)$('res').scrollIntoView();
+  show(0);
 };
 let lim=60,flat=false;
 const blank=$('res').innerHTML;
@@ -281,6 +308,7 @@ function list(){
 </script>
 
 </body></html>
+
 
 
 
