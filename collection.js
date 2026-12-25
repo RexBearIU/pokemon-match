@@ -32,7 +32,7 @@ function recordMatch(){
 function renderShelf(){
  $('savedTitle').textContent='我的收藏（'+stars.size+'）';
  $('savedGrid').replaceChildren(...Array.from(stars,id=>tile(book.get(id))));
- if(!stars.size)$('savedGrid').append(el('p','empty','按下圖鑑或結果卡的星號，加入第一隻收藏。'));
+ if(!stars.size)$('savedGrid').append(el('p','empty','點選圖鑑或配對結果上的星號，就能收藏寶可夢。'));
  $('logList').replaceChildren(...records.map(r=>{
    const p=book.get(r.id),q=book.get(r.partner);
    const item=button('',()=>detail(p),'logEntry');
@@ -40,7 +40,7 @@ function renderShelf(){
    return item;
  }));
  $('clearLog').disabled=!records.length;
- if(!records.length)$('logList').append(el('p','empty','完成配對後就能在這裡回顧結果。'));
+ if(!records.length)$('logList').append(el('p','empty','還沒有配對紀錄。完成測驗後，結果會出現在這裡。'));
 }
 function tile(p){
  const main=button('',()=>detail(p),'tileBody');main.setAttribute('aria-label','查看'+p.n+'詳情');

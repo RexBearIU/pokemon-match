@@ -49,8 +49,8 @@ function setupIdentity(identity,prefix){
    if(active&&!only.checked)context.drawImage(thumb,0,0);
    const data=active?describePhoto(preview,true):null;
    identity.features=data;preview.hidden=!data;
-   const note=phase==='pending'?'正在裝置上分離人物、頭髮和服裝…':phase==='failed'?'人物分割無法使用。':cutout?'裁切範圍內沒有人物。':'未偵測到人物。';
-   $('palette').textContent=data?'採樣色調 · '+palette(data)+'（25 分）':!active?'':note+(phase==='pending'?'':'照片暫不計分。取消勾選可改用整張裁切圖。');
+   const note=phase==='pending'?'正在分析髮色和服裝…':phase==='failed'?'人物分割無法使用。':cutout?'裁切範圍內沒有人物。':'未偵測到人物。';
+   $('palette').textContent=data?'採樣色調 · '+palette(data)+'（25 分）':!active?'':note+(phase==='pending'?'':'照片暫不計分。取消「只分析人物」即可改用整張裁切照。');
    if(data&&only.checked&&cutout)$('palette').textContent=regions(cutout,geometry,data)+' · 依裁切範圍估算';
    clearTimeout(timer);
    if(last.length&&(!prefix||paired))timer=setTimeout(()=>{if(last.length&&(!prefix||paired))rankMatches()},120);
@@ -272,7 +272,7 @@ async function resultPNG(p,v,trainer,illustrated){
   if(trainer&&settings.h)privacy.push('身高 '+ +(trainer.h*100).toFixed(1)+' 公分');
   if(trainer&&settings.w)privacy.push('體重 '+trainer.w+' 公斤');
   text(privacy.length?'我的'+privacy.join(' · '):'我是哪一隻寶可夢？',282,29,'#485c7e');
-  text(settings.member?'與'+settings.member.p.n+'的契合度 '+bond(p,settings.member.p).score+'%':'掃描右側 QR Code，一起來配對',328,27,'#295493');
+  text(settings.member?'與'+settings.member.p.n+'的契合度 '+bond(p,settings.member.p).score+'%':'掃描 QR Code，看看你像誰',328,27,'#295493');
   const step=Math.floor(224/(QR.length+8)),width=(QR.length+8)*step;
   rect(772,base+80,width,width,0,white);
   c.fillStyle='#0e1d3c';QR.forEach((row,y)=>row.split('').forEach((bit,x)=>{if(bit==='1')c.fillRect(772+(x+4)*step,base+80+(y+4)*step,step,step)}));
@@ -280,7 +280,7 @@ async function resultPNG(p,v,trainer,illustrated){
 }
 function shareControls(p,v,trainer){
   const group=el('div','share'),row=el('div','actions'),status=el('span','feedback');
-  const settings=el('details','shareSettings',el('summary','','卡片尺寸與隱私'));
+  const settings=el('details','shareSettings',el('summary','','分享尺寸與隱私'));
   const ratio=el('select');ratio.id='ratio';ratio.setAttribute('aria-label','卡片比例');
   opts(ratio,'正方形 1:1',[[1350,'IG 貼文 4:5'],[1920,'IG 限時動態 9:16']]);ratio.options[0].value='1080';
   const options=el('div','checks');
@@ -296,7 +296,7 @@ function shareControls(p,v,trainer){
   $('showPhoto').onchange=()=>{$('shareAvatar').checked=$('showPhoto').checked};
   $('bshowPhoto').onchange=()=>{if($('shareAvatar2'))$('shareAvatar2').checked=$('bshowPhoto').checked};
   ratio.value=sharePrefs.ratio;ratio.onchange=()=>sharePrefs.ratio=ratio.value;
-  settings.append(ratio,options,el('p','notice','預設使用保留背景的裁切照。選擇完整原照會顯示裁切範圍外的內容，分享前請先預覽。'));
+  settings.append(ratio,options,el('p','notice','照片會保留背景。勾選「完整原照」會顯示裁切範圍外的內容，分享前請先預覽。'));
   status.setAttribute('role','status');
   const filename=duo?p.n+'-'+duo.p.n+'-雙人契合度.png':p.n+'-配對結果.png';
   const native=!!navigator.canShare?.({files:[new File(['x'],filename,{type:'image/png'})]});
@@ -310,7 +310,7 @@ function shareControls(p,v,trainer){
         if(kind==='copy'){
           if(!navigator.clipboard?.write||!window.ClipboardItem)throw Error('clipboard');
           await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
-          status.textContent='已複製，可直接貼上！';
+          status.textContent='已複製分享卡，可直接貼上。';
         }else if(kind==='save'){
           const a=el('a');a.href=URL.createObjectURL(await png);a.download=filename;
           document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
@@ -326,11 +326,11 @@ function shareControls(p,v,trainer){
     };
     row.append(b);
   }
-  action('複製結果圖','M8 8H21V21H8ZM4 16H3V3H16V4','copy');
+  action('複製分享卡','M8 8H21V21H8ZM4 16H3V3H16V4','copy');
   action('下載圖片','M12 3V15M7 10L12 15 17 10M3 16V21H21V16','save');
   if(native)action('分享','M12 15V3M7 8L12 3 17 8M5 11H3V21H21V11H19','native');
 
-  const preview=el('button','previewShare','預覽分享圖');preview.type='button';
+  const preview=el('button','previewShare','預覽分享卡');preview.type='button';
   preview.onclick=async()=>{
     try{
       const png=await resultPNG(p,v,trainer,flat);

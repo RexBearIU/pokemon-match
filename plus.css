@@ -150,3 +150,5 @@ header .wrap{padding-top:15px}
 .partners .member strong{flex:1;text-wrap:balance}
 .partners .linkedPics{width:100%}
 @media(max-width:540px){.partners .member strong{font-size:13px}.partners .member small{font-size:12px}}
+
+.sourceInfo{margin:8px 0 16px}.sourceInfo summary{font-weight:600;color:var(--sub)}.sourceInfo p{margin-top:8px}.reasons{padding-left:1.35em;margin:8px 0 14px}.reasons li+li{margin-top:5px}header p{text-wrap:balance}
