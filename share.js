@@ -1,4 +1,4 @@
-const identity={handle:'',avatar:null};
+const identity={handle:'',avatar:null,features:null,busy:false};
 function setupIdentity(){
  const field=$('ig'),picker=$('photo'),thumb=$('avatar'),message=$('photoMsg'),link=$('igLink'),zoom=$('zoom');
  let source=null,version=0,x=0,y=0,drag=null;
@@ -13,12 +13,37 @@ function setupIdentity(){
    if(valid)link.href='https://www.instagram.com/'+match[1]+'/';
    else link.removeAttribute('href');
  }
- let timer;
+ let timer,cutout=null,phase='',loading=false;
+ const preview=$('sample'),only=$('personOnly');
+ const context=preview.getContext('2d');
+ function busy(){
+   identity.busy=loading||!!(identity.avatar&&$('usePhoto').checked&&only.checked&&phase==='pending');
+   const btn=document.querySelector('#f .go');btn.disabled=identity.busy;
+   btn.setAttribute('aria-busy',String(identity.busy));
+ }
+ async function separate(img,id){
+   try{
+    const foreground=await isolatePerson(img);
+    if(id!==version)return;
+    cutout=foreground;phase=cutout?'ready':'empty';
+   }catch(err){if(id!==version)return;phase='failed';console.warn('人物分割無法使用',err)}
+   render();
+ }
+ let geometry;
+ only.onchange=syncPhoto;
  document.getElementById('f').addEventListener('submit',()=>clearTimeout(timer),true);
  function syncPhoto(){
    $('options').hidden=!identity.avatar;
-   const data=identity.avatar?describePhoto(thumb,true):null;
-   $('palette').textContent=data&&$('usePhoto').checked?'主要色調　'+palette(data)+'　｜　照片滿分 25 分':'';
+   busy();
+   const active=identity.avatar&&$('usePhoto').checked;
+   preview.parentElement.hidden=!active;
+   context.clearRect(0,0,320,320);
+   if(active&&only.checked&&cutout)context.drawImage(cutout,...geometry);
+   if(active&&!only.checked)context.drawImage(thumb,0,0);
+   const data=active?describePhoto(preview,true):null;
+   identity.features=data;preview.hidden=!data;
+   const note=phase==='pending'?'正在裝置上分離人物…':phase==='failed'?'人物分割無法使用。':cutout?'裁切範圍內沒有人物。':'未偵測到人物。';
+   $('palette').textContent=data?'採樣色調 · '+palette(data)+'（25 分）':!active?'':note+(phase==='pending'?'':'照片暫不計分。取消勾選可改用整張裁切圖。');
    clearTimeout(timer);
    if(last.length)timer=setTimeout(()=>{if(last.length)rankMatches()},120);
  }
@@ -35,11 +60,11 @@ function setupIdentity(){
    const limit=(d,n)=>Math.max(-d,Math.min(d,n));
    x=limit((w-320)/2,x);y=limit((h-320)/2,y);
    
-   ctx.drawImage(source,(320-w)/2+x,(320-h)/2+y,w,h);
+   geometry=[(320-w)/2+x,(320-h)/2+y,w,h];ctx.drawImage(source,...geometry);
    identity.avatar=describePhoto(thumb,true)?thumb:null;syncPhoto();
  }
  function clear(){
-   ++version;source=null;picker.value='';message.textContent='';zoom.value=1;x=y=0;render();
+   ++version;loading=false;cutout=null;phase='';source=null;picker.value='';message.textContent='';zoom.value=1;x=y=0;render();
  }
  field.oninput=update;
  field.onblur=()=>{if(identity.handle)field.value=identity.handle};
@@ -55,15 +80,16 @@ function setupIdentity(){
  };
  picker.onchange=async()=>{
    const file=picker.files[0];if(!file)return;
-   picker.value='';const id=++version;
+   picker.value='';
    if(!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size>12*1024*1024){message.textContent='請選擇 12 MB 以內的 JPG、PNG 或 WebP 圖片。';return}
-   const url=URL.createObjectURL(file);
+   const id=++version;loading=true;busy();const url=URL.createObjectURL(file);
    message.textContent='正在讀取照片…';
    try{
      const img=new Image();img.src=url;await img.decode();
      if(id!==version)return;
-     source=img;x=y=0;zoom.value=1.2;render();message.textContent=identity.avatar?'':'裁切範圍內沒有可分析的圖片，請調整位置。';
-   }catch{if(id===version)message.textContent='無法讀取這張照片，請換一張圖片。'}
+     loading=false;cutout=null;phase='pending';source=img;x=y=0;zoom.value=1.2;render();message.textContent=identity.avatar?'':'裁切範圍內沒有可分析的圖片，請調整位置。';
+     separate(img,id);
+   }catch{if(id===version){loading=false;if(phase==='pending')phase='failed';syncPhoto();}if(id===version)message.textContent='無法讀取這張照片，請換一張圖片。'}
    finally{URL.revokeObjectURL(url)}
  };
  $('f').addEventListener('reset',()=>{clear();field.value='';update()});

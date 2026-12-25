@@ -126,7 +126,9 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 <div id="options" hidden>
 <label><input type="checkbox" id="usePhoto" checked>照片納入配對</label>
 <label><input type="checkbox" id="showPhoto" checked>分享圖顯示照片</label>
-<div id="palette"></div></div>
+<div class="sampling"><canvas id="sample" width="320" height="320" hidden aria-label="分析取色預覽"></canvas><div>
+<label><input type="checkbox" id="personOnly" checked>只分析人物，排除背景</label>
+<div id="palette" role="status"></div></div></div></div>
 <div id="photoMsg" role="status"></div><label>IG 帳號（選填）<input id="ig" autocomplete="off" autocapitalize="none" spellcheck="false" type="text" placeholder="@帳號或個人頁網址"></label><div id="igWarning" hidden>帳號格式不符，分享圖將略過帳號。</div>
 <div class="notice">帳號只用於分享。大頭貼請自行上傳。 <a id="igLink" target="_blank" rel="noopener noreferrer" hidden>開啟 IG 個人頁</a></div>
 </div><p class="sub small">生活偏好 <span>選填</span></p>
@@ -157,7 +159,7 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 </section>
 <p class="sub small" style="margin-top:20px">配對只在你的瀏覽器內計算，不會上傳個人資料。數值整理自公開的寶可夢資料庫（<a href="https://pokeapi.co/" target="_blank" rel="noopener noreferrer">資料來源</a>），插圖來自 <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener noreferrer">PokeAPI 圖庫</a>。含 97 筆 Mega 與 34 筆超極巨化。異色和特殊型態的代表色由圖片估算，缺少某一畫風時沿用另一版本。寶可夢的名稱與形象屬於其權利人，這是非官方的趣味網頁。</p>
 </main>
-<script src="extra.js"></script><script src="opening.js"></script><script src="mega.js"></script><script src="features.js"></script><script src="vision.js"></script><script src="share.js"></script><script src="data.js"></script>
+<script src="extra.js"></script><script src="opening.js"></script><script src="mega.js"></script><script src="features.js"></script><script src="vision.js"></script><script src="person.js"></script><script src="share.js"></script><script src="data.js"></script>
 <script>
 const $=i=>document.getElementById(i),D=window.POKEMON||[];
 const TYPE=['','一般','格鬥','飛行','毒','地面','岩石','蟲','幽靈','鋼','火','水','草','電','超能力','冰','龍','惡','妖精'];
@@ -266,7 +268,7 @@ function analysis(p,v,parts,sum,max){
   return el('div','an',el('h2','','分析公式'),tb,
     el('p','fx','相似度＝總分 ÷ 滿分＝'+f(sum)+' ÷ '+max+'＝'+Math.round(v*100)+'%'),
     ...(user.photo?[el('p','fx','照片得分＝'+photoParts(p,user.photo).map((n,i)=>['配色','明暗','鮮豔度','紋理'][i]+' '+f(n*[13,5,4,3][i])+'／'+[13,5,4,3][i]).join(' ＋ ')),
-    el('p','sub','取圓形裁切範圍，中央權重較高。比較各色占比的重疊程度、平均亮度、飽和度和相鄰像素的色差。使用固定的立體版圖片作比較。')]:[]),
+    el('p','sub',(user.personOnly?'只取裁切範圍中的人物，含頭髮與衣服。':'取圓形裁切範圍，中央權重較高。')+'比較各色占比的重疊程度、平均亮度、飽和度和相鄰像素的色差。使用固定的立體版圖片作比較。')]:[]),
     el('p','fx','身高體重得分＝60 × e^−（ln(身高比)² ÷ 0.18＋ln(體重比)² ÷ 0.32）'),
     el('p','sub','身高比 '+H+'，體重比 '+W+'（牠 ÷ 你）。越接近 1 越像，兩個都是 1 就拿滿 60 分。沒回答的問題不列入滿分。生活偏好符合就拿該項滿分。做事風格依對應能力值的排名計分，每低一名少 1.2 分，同分並列。這是趣味公式，沒有科學根據。'));
 }
@@ -326,12 +328,13 @@ $('f').onsubmit=e=>{
   const bad=!(h>=30&&h<=272)?['h','身高請填 30 到 272 公分。']:!(w>=2&&w<=650)?['w','體重請填 2 到 650 公斤。']:null;
   $('err').textContent=bad?bad[1]:'';if(bad){$(bad[0]).focus();return}
   user={h:h/100,w,c:$('c').value,d:$('d').value,k:$('k').value,m:$('m').value,p:$('p').value};
+  if(identity.busy)return;
   rankMatches(true);
   if(innerWidth<=900||$('res').getBoundingClientRect().top<0)$('res').scrollIntoView();
 };
 function rankMatches(animate=false){
   stopOpening();
-  user.photo=identity.avatar&&$('usePhoto').checked?describePhoto(identity.avatar,true):null;
+  user.photo=identity.features;user.personOnly=$('personOnly').checked;
   last=matchForms();
   if(animate)startOpening();else show(0);
 };

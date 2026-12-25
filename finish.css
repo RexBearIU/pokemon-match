@@ -197,3 +197,7 @@ h1{font-size:40px;margin-bottom:6px}
 .openingSurface{display:block;width:100%;height:auto;pointer-events:none}
 .skipOpen{padding:5px 16px;min-height:36px;border:1px solid var(--line);border-radius:99px;font-size:14px;color:var(--ac);font-weight:700}
 @media(max-width:540px){.openingStage{max-width:295px}}
+.sampling{display:flex;width:100%;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
+#sample{width:74px;height:74px;flex:none;border-radius:50%;background:repeating-conic-gradient(var(--soft) 0 25%,var(--card) 25% 50%) 0 0/15px 15px}
+#palette{margin-top:3px;font-size:13px}
+.go:disabled{opacity:.6;cursor:wait}

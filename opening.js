@@ -23,7 +23,11 @@ function startOpening(){
  const stage=box.querySelector('.stage');
  stage.className='openingStage';
  stage.replaceChildren(surface);
- box.querySelector('h3').textContent='配對揭曉中…';
+ const winner=last[0].p;
+ const mega=winner.kind==='mega',shiny=!!winner.shiny;
+ const duration=mega||shiny?2.18:1.85;
+ const title=box.querySelector('h3');
+ title.textContent='配對揭曉中…';
  const skip=el('button','skipOpen','跳過動畫');
  skip.type='button';box.querySelector('p').replaceChildren(skip);
  box.setAttribute('aria-busy','true');
@@ -43,17 +47,21 @@ function startOpening(){
  function frame(now){
    if(opening!==run)return;
    const t=(now-start)/1000;
-   if(t>=1.48)return run.finish();
-   paintReveal(c,t);
+   if(t>=duration)return run.finish();
+   if(t>.68&&!run.unlocked){
+     run.unlocked=true;
+     title.textContent=mega&&shiny?'異色 × Mega 進化！':shiny?'異色現身！':mega?'Mega 進化！':'即將揭曉！';
+   }
+   paintReveal(c,t,shiny,mega,duration);
    run.frame=requestAnimationFrame(frame);
  }
  frame(start);
- run.timer=setTimeout(run.finish,1800);
+ run.timer=setTimeout(run.finish,duration*1000+300);
 }
-function paintReveal(c,t){
+function paintReveal(c,t,shiny,mega,duration){
  const clamp=x=>Math.max(0,Math.min(1,x));
  const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
- const open=smooth((t-.49)/.41),light=smooth((t-.43)/.36),exit=smooth((t-1.16)/.32);
+ const open=smooth((t-.49)/.41),light=smooth((t-.43)/.36),exit=smooth((t-duration+.22)/.22);
  const ellipse=(x,y,w,h,fill)=>{c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fillStyle=fill;c.fill()};
  function glow(x,y,r,color){
    const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'rgba(84,196,255,0)');ellipse(x,y,r,r,g);
@@ -69,7 +77,7 @@ function paintReveal(c,t){
  for(let i=0;i<3;i++)ellipse(0,114-i*6,147,32,['#2560c7','#60c6ff','#e6f8ff'][i]);
  ellipse(0,102,128,25,'#98dbfb');glow(0,100,70,'#0c489199');
  c.save();
- c.translate(0,12-16*Math.sin(Math.PI*clamp(t/.5))+open*17);
+ c.translate(0,12+38*smooth((t-.74)/.46)-16*Math.sin(Math.PI*clamp(t/.5))+open*17);
  c.rotate(-.22*(1-smooth(t/.48))+.15*Math.sin(t*30)*(1-smooth(t/.5)));
  const r=86;
  function shell(top){
@@ -104,9 +112,55 @@ function paintReveal(c,t){
      const a=i*2.4+t*.19,f=clamp((t-.51-(i%4)*.06)/.88),d=35+(i%3*17+116)*(1-(1-f)**3);
      star(Math.cos(a)*d,Math.sin(a)*d-10,Math.sin(f*Math.PI)*(i%3+1)*4,i%2?'#ffbc28':'#38bfff');
    }
-   glow(0,-9,138,'#70edff');glow(0,-9,94,'#fff');
+   glow(0,-9,138,mega?'#cd76ff':shiny?'#ffdb56':'#70edff');glow(0,-9,94,'#fff');
    ellipse(0,-9,27*light,27*light,'#fff');
-   star(0,-9,50+19*Math.sin(t*9),'white');
+   star(0,-9,(50+19*Math.sin(t*9))*(1-smooth((t-.72)/.23)),'white');
+   c.restore();
+ }
+
+ // A luminous seed springs out in a parabolic arc, then lands on the display.
+ const u=clamp((t-.68)/.84),bounce=clamp((t-1.52)/.26);
+ const x=26*Math.sin(u*Math.PI*2),y=-9-122*4*u*(1-u)+u*46-19*4*bounce*(1-bounce);
+ if(u>0){
+   const power=smooth(u*5),burst=smooth((t-duration+.45)/.45);
+   c.save();c.globalAlpha*=power;
+   const tint=shiny?'#ffb827':mega?'#a16cff':'#44dfff';
+   if(mega){
+     c.save();c.translate(0,y);c.rotate(-.28);c.globalCompositeOperation='lighter';
+     for(let side=0;side<2;side++){
+       const grad=c.createLinearGradient(-100,0,100,0);
+       grad.addColorStop(0,'#43eeff');grad.addColorStop(.5,'#bb6bff');grad.addColorStop(1,'#ff56b1');
+       c.strokeStyle=grad;c.shadowColor=side?'#9843ff':'#0089ff';c.shadowBlur=13;
+       c.lineWidth=4;c.beginPath();
+       for(let i=-92;i<=92;i++){
+         const wave=Math.sin(i*.039+t*6+Math.PI*side);
+         c.lineTo(65*wave*Math.cos(i/65),i);
+       }
+       c.stroke();
+     }
+     c.restore();
+     for(let i=0;i<10;i++){
+       const a=i*.628+t*2.7;
+       c.save();c.translate(Math.cos(a)*109,y*.5+Math.sin(a)*88);c.rotate(a);
+       c.fillStyle=i%2?'#a65bfe':'#18deee';c.beginPath();c.moveTo(-9,0);c.lineTo(0,-5);c.lineTo(12,0);c.lineTo(0,5);c.fill();c.restore();
+     }
+   }
+   if(shiny){
+     for(let i=0;i<23;i++){
+       const a=i*2.4+t*.65,f=(t*1.12+i*.618)%1,d=45+f*(105+i%4*6);
+       const sx=x*.45+Math.cos(a)*d,sy=y*.36+Math.sin(a)*d;
+       const size=(5+i%4*4)*Math.sin(Math.PI*f);
+       glow(sx,sy,size*2.3,'#ffe99d');star(sx,sy,size,'#ffb116');star(sx,sy,size*.58,'#fffcef');
+     }
+   }
+   for(let j=10;j>=1;j--){
+     const v=Math.max(0,u-j*.014);
+     glow(26*Math.sin(v*Math.PI*2),-9-488*v*(1-v)+v*46,23-j,tint);
+   }
+   const radius=power*(27+burst*105);
+   glow(x,y,radius*2.2,tint);
+   ellipse(x,y,radius,radius*(1+.15*Math.sin(u*6.28)),'#fff');
+   star(x,y,radius*.72,tint);
    c.restore();
  }
  c.restore();
