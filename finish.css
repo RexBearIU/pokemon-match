@@ -168,3 +168,15 @@ h1{font-size:40px;margin-bottom:6px}
 .breakRow{display:grid;grid-template-columns:4em 1fr 5em;align-items:center;gap:8px;font-size:14px;margin-top:4px}
 .breakRow progress{width:100%;height:12px;accent-color:var(--ac)}
 .breakRow b{text-align:right;font-variant-numeric:tabular-nums}
+.variants{border-top:1px solid var(--soft);padding:12px 0}
+.variants .notice{grid-column:1/-1;margin-top:0}
+.megaBadge,.shinyBadge{font-weight:800}
+.megaBadge{background:linear-gradient(120deg,#cbf6ff,#decdff);color:#423692}
+.shinyBadge{background:linear-gradient(120deg,#ffed91,#ffcb73);color:#633707}
+#res.spark .profile{background:radial-gradient(ellipse at 80% 30%,#fff7c555,transparent 50%),linear-gradient(118deg,var(--field) 10%,color-mix(in srgb,var(--tc) 33%,var(--card)) 67%,color-mix(in srgb,#ffc845 45%,var(--card)))}
+.spark .profile:after{content:'✦';position:absolute;right:5%;top:8%;font-size:28px;color:#ffbd23;text-shadow:0 1px 1px #975010}
+#res .longName{font-size:clamp(19px,2vw,28px);line-height:1.3}
+#tb .shinyName:after{content:' ✦';color:#e4a107}
+#tb td:nth-child(2){white-space:normal}
+@media(min-width:901px){#res.on .portrait{max-height:205px}.tools>*{flex-basis:140px}}
+@media(max-width:540px){#f .variants{grid-template-columns:1fr 1fr}.variants select{font-size:14px}}
