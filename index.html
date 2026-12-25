@@ -198,10 +198,15 @@ for(const key of ['evolution','dexForm']){
 }
 const measure=p=>p.giant?D[p.base-1]:p;
 const sizeText=p=>p.h+' 公尺'+(p.giant?'／體重不明':'／'+p.w+' 公斤');
-function official(p,tw=true){
+function official(p,lang='tw'){
  const id=String(p.base||p.id).padStart(4,'0');
- const a=el('a','official '+(tw?'tw':'cn'),tw?'官方圖鑑・繁中':'官方圖鑑・簡中');
- a.href=tw?'https://tw.portal-pokemon.com/pokedex/'+id+'/':'https://dex.pokemon.cn/play/pokedex/'+id;
+ const [label,url,locale]={
+  tw:['繁中','https://tw.portal-pokemon.com/pokedex/'+id+'/','zh-Hant'],
+  ja:['日文','https://zukan.pokemon.co.jp/detail/'+id,'ja'],
+  en:['英文','https://sg.portal-pokemon.com/pokedex/'+id+'/','en']
+ }[lang];
+ const a=el('a','official '+lang,'官方圖鑑・'+label);
+ a.href=url;a.hreflang=locale;
  a.target='_blank';a.rel='noopener noreferrer';
  a.setAttribute('aria-label',D[Number(id)-1].n+a.textContent+'（開新分頁）');
  return a;
@@ -305,7 +310,7 @@ function show(k){
   if(user.c!==''&&p.c==user.c)why.push('牠的主色正是你喜歡的'+COLOR[p.c]+'色');
   for(const q in LIFE)if(user[q]!==''){const [n,ts]=LIFE[q][user[q]],t=p.t.find(t=>ts.includes(t));if(t)why.push('你選了「'+n+'」，和牠的'+TYPE[t]+'屬性很搭')}
   if(user.p!==''&&p.s6[user.p]===Math.max(...p.s6))why.push('你們做事都「'+STYLE[user.p]+'」');
-  const refs=el('div','references',official(p),official(p,false),modeButton(),link(p,'神奇寶貝百科'));
+  const refs=el('div','references',official(p),official(p,'ja'),official(p,'en'),modeButton(),link(p,'神奇寶貝百科'));
   const rest=resultsList(k);
   box.replaceChildren(el('div','profile',el('div','',el('h2','',duo?'第一位訓練家':k?'也很像你':'你是'),el('div',p.n.length>7?'name longName':'name',p.n),el('div','sub',no(p)+'　'+p.g),
     el('div','score','相似度 '+Math.round(v*100)+'%')),art(p,'portrait')),
@@ -313,7 +318,7 @@ function show(k){
     ...(p.giant?[el('p','giantNote',kinds[p.kind]+'身高 '+p.h+' 公尺，體重不明。身材分數採用巨大化前的身高與體重。')]:[]),
     bars('身高',+(user.h*100).toFixed(1),+(measure(p).h*100).toFixed(1),'公分',measure(p).n),bars('體重',user.w,measure(p).w,'公斤',measure(p).n),
     ...(why.length?[el('ul','reasons',...why.map(line=>el('li','',line+'。')))]:[]),
-    refs,el('div','notice','繁中圖鑑若無法開啟，可改看簡中版。'),family(p));
+    refs,family(p));
   box.classList.toggle('spark',!!p.shiny);box.querySelector('.profile').after(shareControls(p,v,user));
   const extra=el('section','card extra',el('h2','',duo?'第一位的配對前五名':'配對前五名'),el('p','small sub','點選查看分析，每種寶可夢只列得分最高的型態。'),rest);
   if(user.photo){

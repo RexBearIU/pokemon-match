@@ -72,7 +72,7 @@ function detail(p){
  p.s6.forEach((v,i)=>{const meter=el('progress');meter.max=255;meter.value=v;stats.append(el('div','breakRow',['HP','攻擊','防禦','特攻','特防','速度'][i],meter,el('b','',String(v))))});
  const top=el('div','specimen',art(p),el('div','',el('h2','',p.n),...formTag(p),...p.t.map(t=>ty(t)),el('p','',p.g+' · '+sizeText(p)),el('small','',COLOR[p.c]+'色 · '+SHAPE[p.s]+' · 第 '+p.gen+' 世代')));
  top.style.setProperty('--hue',TC[p.t[0]]);
- panel.replaceChildren(header,top,el('div','chooser',choices,alternate),el('h3','','種族值'),stats,el('h3','','物種進化樹'),familyTree(p),el('div','references',official(p),official(p,false),link(p,'神奇寶貝百科')));
+ panel.replaceChildren(header,top,el('div','chooser',choices,alternate),el('h3','','種族值'),stats,el('h3','','物種進化樹'),familyTree(p),el('div','references',official(p),official(p,'ja'),official(p,'en'),link(p,'神奇寶貝百科')));
  if(!panel.open)panel.showModal();
  panel.scrollTop=0;
 }

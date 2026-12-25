@@ -152,3 +152,7 @@ header .wrap{padding-top:15px}
 @media(max-width:540px){.partners .member strong{font-size:13px}.partners .member small{font-size:12px}}
 
 .sourceInfo{margin:8px 0 16px}.sourceInfo summary{font-weight:600;color:var(--sub)}.sourceInfo p{margin-top:8px}.reasons{padding-left:1.35em;margin:8px 0 14px}.reasons li+li{margin-top:5px}header p{text-wrap:balance}
+
+#res.on .references .official.tw,#drawer .references .official.tw{grid-column:1/-1}
+#drawer .references{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));text-align:center}
+#drawer .references a:last-child{grid-column:1/-1}
