@@ -99,10 +99,10 @@ function enhanceResult(p,k){
  profile.onpointermove=e=>{
    if(reduced.matches||e.pointerType==='touch')return;
    const r=profile.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
-   profile.style.transform='perspective(900px) rotateY('+(x-.5)*9+'deg) rotateX('+(y-.5)*-9+'deg)';
+   layer.style.transform='perspective(900px) rotateY('+(x-.5)*9+'deg) rotateX('+(y-.5)*-9+'deg)';
    profile.style.setProperty('--shine',x*100+'%');
  };
- profile.onpointerleave=()=>{profile.style.transform='';profile.style.removeProperty('--shine')};
+ profile.onpointerleave=()=>{layer.style.transform='';profile.style.removeProperty('--shine')};
  const read=character(p,user),options=el('div','resultBar',fav(p),button('圖鑑詳情',()=>detail(p)),button('重新測驗',()=>{$('reset').click();$('f').scrollIntoView();$('h').focus({preventScroll:true})}));
  const summary=el('div','traits',el('strong','',read.title),el('p','',read.text));
  if($('tone').value==='lucky')summary.append(el('small','sub',p.shiny?'隨機邂逅成功！這次是異色。':'這次是一般色，再配對一次試試！'));

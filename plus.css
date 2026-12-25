@@ -9,7 +9,7 @@ summary{font-weight:800;cursor:pointer;color:var(--ink)}
 #f .fold .variants,#f .fold .personal{padding:0;border:0}
 #f .go{margin-top:12px}
 #f #partner{padding:14px;border-radius:16px;background:var(--field)}
-#res.on .profile{transition:transform .24s ease;overflow:hidden;isolation:isolate;background:radial-gradient(circle at 75% 54%,color-mix(in srgb,var(--light) 53%,var(--card)),transparent 51%),linear-gradient(112deg,var(--card),color-mix(in srgb,var(--tc) 61%,var(--card)))}
+#res.on .profile{overflow:hidden;isolation:isolate;background:radial-gradient(circle at 75% 54%,color-mix(in srgb,var(--light) 53%,var(--card)),transparent 51%),linear-gradient(112deg,var(--card),color-mix(in srgb,var(--tc) 61%,var(--card)))}
 .motif{position:absolute;inset:0;pointer-events:none;z-index:-1;color:var(--tc)}
 .motif i{position:absolute;font-style:normal;animation:drift 5s infinite ease-in-out alternate;opacity:.54}
 .element10 i{border-radius:100% 0 100% 100%;width:.48em;height:.8em;transform:rotate(35deg);background:linear-gradient(#ff4544,#ffdf47);color:transparent;animation-duration:1.8s}
@@ -105,7 +105,7 @@ nav button{justify-content:center;font-size:14px;min-height:34px}
 header .wrap{padding-top:15px}
 #f .switches{margin-bottom:13px}
 }
-@media(prefers-reduced-motion:reduce){.motif i,.foil:before{animation:none}.profile{transform:none!important}}
+@media(prefers-reduced-motion:reduce){.motif i,.foil:before{animation:none}.profile .motif{transform:none!important;transition:none}}
 
 @media(max-width:680px){
  #f .go{position:static}
@@ -120,7 +120,7 @@ header .wrap{padding-top:15px}
  .checks{column-gap:14px}
 }
 #res .profile.foil:before,.tile.foil:before{z-index:0}
-.profile .motif{z-index:0}
+.profile .motif{z-index:0;transition:transform .24s ease}
 .profile>div:first-child,.profile .portrait,.tileBody{position:relative;z-index:1}
 .tile .fav{z-index:2}
 #f #partner[hidden]{display:none}
