@@ -263,3 +263,15 @@ body:has(.shareDialog[open]){overflow:hidden}
 .resultTools .shareDialog .actions[hidden]{display:none}
 .resultTools .shareDialog .actions .native{flex-grow:1.35}
 @media(max-width:370px){.resultTools .shareDialog .actions button{padding-inline:5px;font-size:13px}}
+
+.resultBar .retryMatch{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;
+ min-height:44px;padding:9px clamp(12px,2vw,24px);border-radius:14px;
+ color:#142f56;background:linear-gradient(#ffe878,#ffd237);
+ box-shadow:inset 0 1px 0 #fff9,0 3px 0 #ce8909;
+ font-size:16px;font-weight:900;white-space:nowrap
+}
+.resultBar .retryMatch:hover{background:#ffea77}
+.resultBar .retryMatch:focus-visible{outline:3px solid var(--ac);outline-offset:4px}
+.resultBar .retryMatch:active{transform:translateY(2px);box-shadow:0 1px 0 #ce8909}
+@media(max-width:370px){.resultBar .retryMatch{padding-inline:9px;gap:4px}}

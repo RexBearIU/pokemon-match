@@ -103,7 +103,11 @@ function enhanceResult(p,k){
    profile.style.setProperty('--shine',x*100+'%');
  };
  profile.onpointerleave=()=>{layer.style.transform='';profile.style.removeProperty('--shine')};
- const read=character(p,user),options=el('div','resultBar',fav(p),button('圖鑑詳情',()=>detail(p)),button('重新測驗',()=>{$('reset').click();$('f').scrollIntoView();$('h').focus({preventScroll:true})}));
+ const retry=button('重新測驗',()=>{
+   $('reset').click();$('f').scrollIntoView();$('h').focus({preventScroll:true});
+ },'retryMatch');
+ retry.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6M3.4 10a9 9 0 1 1 .7 6"/></svg>');
+ const read=character(p,user),options=el('div','resultBar',fav(p),button('圖鑑詳情',()=>detail(p)),retry);
  const summary=el('div','traits',el('strong','',read.title),el('p','',read.text));
  if($('tone').value==='lucky')summary.append(el('small','sub',p.shiny?'隨機邂逅成功！這次是異色。':'這次是一般色，再配對一次試試！'));
  if(user.p===''&&user.social===''&&user.d==='')summary.append(el('small','sub','靈感來自這隻寶可夢最突出的能力。'));
