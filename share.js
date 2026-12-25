@@ -292,8 +292,8 @@ async function resultPNG(p,v,trainer,illustrated){
 function shareControls(p,v,trainer){
   const group=el('div','share'),row=el('div','actions'),status=el('span','feedback');
   const settings=el('div','shareSettings');
-  const toggle=el('summary','','分享設定與預覽');
-  const panel=el('details','sharePanel',toggle,group);
+  const toggle=el('summary','','尺寸、IG 與隱私設定（選填）');
+  const panel=el('details','previewOptions',toggle,group);
   const socials=duo?[identity.social,partnerIdentity.social]:[identity.social];
   socials.forEach((node,i)=>{
     node.hidden=false;
@@ -327,7 +327,8 @@ function shareControls(p,v,trainer){
     const b=el('button',kind,title);b.type='button';
     b.insertAdjacentHTML('afterbegin','<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>');
     b.onclick=async()=>{
-      const png=resultPNG(p,v,trainer,flat);
+      if(!ready)return;
+      const png=ready;
       status.textContent='正在製作圖片…';b.disabled=true;
       try{
         if(kind==='copy'){
@@ -335,58 +336,62 @@ function shareControls(p,v,trainer){
           await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
           status.textContent='已複製分享卡，可直接貼上。';
         }else if(kind==='save'){
-          const a=el('a');a.href=URL.createObjectURL(await png);a.download=filename;
+          const a=el('a');a.href=URL.createObjectURL(png);a.download=filename;
           document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
           status.textContent='已開始下載 PNG 圖片';
         }else{
-          await navigator.share({files:[new File([await png],filename,{type:'image/png'})]});
+          await navigator.share({files:[new File([png],filename,{type:'image/png'})]});
           status.textContent='已開啟分享';
         }
       }catch(error){
-        await png.catch(()=>{});
+
         status.textContent=error.name==='AbortError'?'':kind==='save'?'圖片製作失敗，請重新整理後再試。':'無法'+title+'，請改用下載圖片。';
-      }finally{b.disabled=false}
+      }finally{b.disabled=!ready}
     };
     row.append(b);
   }
-  action('複製分享卡','M8 8H21V21H8ZM4 16H3V3H16V4','copy');
-  action('下載圖片','M12 3V15M7 10L12 15 17 10M3 16V21H21V16','save');
+  action('複製','M8 8H21V21H8ZM4 16H3V3H16V4','copy');
+  action('下載','M12 3V15M7 10L12 15 17 10M3 16V21H21V16','save');
   if(native)action('分享','M12 15V3M7 8L12 3 17 8M5 11H3V21H21V11H19','native');
 
-  const preview=el('button','previewShare','預覽分享卡');preview.type='button';
-  preview.onclick=async()=>{
-    try{
-      const png=await resultPNG(p,v,trainer,flat);
-      const img=new Image();img.src=URL.createObjectURL(png);img.alt='配對分享圖預覽';
-      const close=el('button','','關閉預覽'),dialog=el('dialog','shareDialog',img,close);
-      close.onclick=()=>dialog.close();
-      dialog.onclose=()=>{URL.revokeObjectURL(img.src);dialog.remove()};
-      document.body.append(dialog);dialog.showModal();
-    }catch{status.textContent='無法產生預覽，請重試。'}
-  };
   const primary=el('button','quickShare','分享結果');
-  primary.type='button';
-  const target=row.querySelector(native?'.native':navigator.clipboard?.write&&window.ClipboardItem?'.copy':'.save');
-  const feedback=el('span','quickFeedback');
-  feedback.setAttribute('role','status');
-  primary.onclick=async()=>{
-    if(target.disabled)return;
-    primary.disabled=true;
-    feedback.textContent='正在製作圖片…';
-    try{await target.onclick()}
-    finally{
-      primary.disabled=false;
-      feedback.textContent=status.textContent;
-      status.textContent='';
-    }
-  };
-  panel.addEventListener('toggle',()=>{if(!primary.disabled)feedback.textContent=''});
-  group.append(el('div','shareHead',settings,preview),row,status);
-  panel.prepend(primary,feedback);
-  return panel;
+  primary.type='button';primary.setAttribute('aria-haspopup','dialog');
+  const close=el('button','closePreview','關閉');close.type='button';
+  const title=el('strong','','分享卡預覽');
+  const img=new Image();img.alt='配對分享圖預覽';
+  group.append(settings);
+  const dialog=el('dialog','shareDialog',el('div','previewTitle',title,close),img,panel,status,row);
+  dialog.setAttribute('aria-label','分享卡預覽');
+  let ready=null,version=0,timer,url;
+  function resetPreview(){
+    clearTimeout(timer);version++;ready=null;
+    for(const b of row.children)b.disabled=true;
+    img.hidden=true;img.removeAttribute('src');
+    if(url)URL.revokeObjectURL(url);
+    url=null;
+  }
+  function refresh(){
+    resetPreview();
+    status.textContent='正在製作預覽…';
+    const current=version;
+    timer=setTimeout(async()=>{
+      try{
+        const blob=await resultPNG(p,v,trainer,flat);
+        if(current!==version||!dialog.isConnected)return;
+        url=URL.createObjectURL(blob);img.src=url;
+        await img.decode();
+        if(current!==version)return;
+        img.hidden=false;ready=blob;status.textContent='';
+        for(const b of row.children)b.disabled=false;
+      }catch{
+        if(current===version)status.textContent='無法產生預覽，請關閉後重試。';
+      }
+    },90);
+  }
+  settings.addEventListener('input',refresh);
+
+  close.onclick=()=>dialog.close();
+  dialog.onclose=()=>{resetPreview();panel.open=false};
+  primary.onclick=()=>{dialog.showModal();refresh()};
+  return el('div','sharePanel',primary,dialog);
 }
-
-
-
-
-

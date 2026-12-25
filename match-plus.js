@@ -110,8 +110,8 @@ function enhanceResult(p,k){
  if(duo)profile.after(comparePanel(p,duo.p));
  profile.after(options,summary);
  const share=$('res').querySelector('.sharePanel'),refs=$('res').querySelector('.references');
- const tools=el('div','resultTools',share.querySelector('.quickShare'),refs.querySelector('.languages'),share.querySelector('.quickFeedback'),share);
- for(const menu of tools.children)menu.name='resultMenu';
+ const tools=el('div','resultTools',share.querySelector('.quickShare'),refs.querySelector('.languages'),share.querySelector('.shareDialog'));
+ share.remove();
  options.after(tools);
  const more=el('details','fold analysisFold',el('summary','','配對細節'));
  while(summary.nextElementSibling && summary.nextElementSibling!==refs)more.append(summary.nextElementSibling);
