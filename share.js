@@ -292,7 +292,7 @@ async function resultPNG(p,v,trainer,illustrated){
 function shareControls(p,v,trainer){
   const group=el('div','share'),row=el('div','actions'),status=el('span','feedback');
   const settings=el('div','shareSettings');
-  const toggle=el('summary','','分享結果');
+  const toggle=el('summary','','分享設定與預覽');
   const panel=el('details','sharePanel',toggle,group);
   const socials=duo?[identity.social,partnerIdentity.social]:[identity.social];
   socials.forEach((node,i)=>{
@@ -364,7 +364,25 @@ function shareControls(p,v,trainer){
       document.body.append(dialog);dialog.showModal();
     }catch{status.textContent='無法產生預覽，請重試。'}
   };
+  const primary=el('button','quickShare','分享結果');
+  primary.type='button';
+  const target=row.querySelector(native?'.native':navigator.clipboard?.write&&window.ClipboardItem?'.copy':'.save');
+  const feedback=el('span','quickFeedback');
+  feedback.setAttribute('role','status');
+  primary.onclick=async()=>{
+    if(target.disabled)return;
+    primary.disabled=true;
+    feedback.textContent='正在製作圖片…';
+    try{await target.onclick()}
+    finally{
+      primary.disabled=false;
+      feedback.textContent=status.textContent;
+      status.textContent='';
+    }
+  };
+  panel.addEventListener('toggle',()=>{if(!primary.disabled)feedback.textContent=''});
   group.append(el('div','shareHead',settings,preview),row,status);
+  panel.prepend(primary,feedback);
   return panel;
 }
 
