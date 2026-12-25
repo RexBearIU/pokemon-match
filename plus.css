@@ -153,6 +153,62 @@ header .wrap{padding-top:15px}
 
 .sourceInfo{margin:8px 0 16px}.sourceInfo summary{font-weight:600;color:var(--sub)}.sourceInfo p{margin-top:8px}.reasons{padding-left:1.35em;margin:8px 0 14px}.reasons li+li{margin-top:5px}header p{text-wrap:balance}
 
-#res.on .references .official.tw,#drawer .references .official.tw{grid-column:1/-1}
+
 #drawer .references{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));text-align:center}
 #drawer .references a:last-child{grid-column:1/-1}
+
+/* Compact matching form */
+#f .personal,#partnerFields .secondPhoto{border:0;padding:0;margin:0 0 14px}
+#f .identity{justify-content:center;flex-direction:column;gap:2px}
+#f .avatarBox.vacant{position:relative;overflow:visible;width:74px;height:74px;border:2px dashed color-mix(in srgb,var(--ac) 48%,var(--line));cursor:pointer}
+.vacant:after{content:'+';position:absolute;right:-3px;bottom:0;background:var(--ac);color:var(--on);border:3px solid var(--card);border-radius:50%;font:700 20px/24px system-ui;width:24px;text-align:center}
+#f .identity button{border:none;min-height:32px;color:var(--ac);background:transparent;padding:4px;font-size:14px}
+#f #partner{margin:8px 0 14px;border:1px solid var(--line)}
+#f .fold:not(#partner){margin-top:8px}
+#f .fold h3{font-size:15px;grid-column:1/-1;margin:14px 0 10px}
+#f .fold summary,.analysisFold summary{color:var(--sub);font-size:15px}
+#f .go{min-height:50px;margin-top:6px}
+#f #err:empty{display:none}
+#f #secondPrefs[hidden],.share .checks [hidden]{display:none}
+#f .two>label{min-width:0}
+#f input[type=number]{min-height:48px;font-size:17px}
+#f .unit{bottom:11px}
+@media(min-width:901px){.cols:has(#res:not(.on)){align-items:stretch}#res:not(.on) .stage{margin-block:auto}#f{align-self:start}}
+#res.on .profile .portrait{width:43%;max-height:228px;flex-shrink:0}
+#res.on .profile>div:first-child{max-width:55%}
+#res.on .profile .name{font-size:clamp(28px,3vw,42px);line-height:1.2;margin:5px 0}
+#res.on .profile .longName{font-size:clamp(18px,2vw,25px)}
+#res.on .score{font-size:18px;font-weight:900}
+.partners b{font-size:clamp(28px,4vw,40px)}
+.resultTools{display:grid;grid-template-columns:1.2fr 1fr;gap:10px;align-items:start;margin:12px 0}
+.resultTools summary,.languages summary{display:flex;align-items:center;justify-content:center;gap:12px;min-height:46px;border-radius:14px;background:var(--soft);color:var(--ac);font-weight:800;list-style:none}
+.resultTools summary::-webkit-details-marker,.languages summary::-webkit-details-marker{display:none}
+.resultTools summary:after,.languages summary:after{content:'';width:6px;height:6px;transform:rotate(45deg);border:solid currentColor;border-width:0 2px 2px 0;margin-bottom:4px}
+.resultTools details[open]>summary:after,.languages[open]>summary:after{transform:rotate(225deg);margin:4px 0 0}
+.sharePanel>summary{background:var(--ac);color:var(--on)}
+.resultTools details[open]{grid-column:1/-1}
+.resultTools:has(details[open]) details:not([open]){grid-column:1/-1}
+.languageList{display:flex;gap:8px;margin-top:10px}
+.languageList a.official{flex:1;padding:10px;text-decoration:none;text-align:center;border-radius:12px;background:var(--soft);color:var(--ac);font-weight:800}
+#drawer .references .languages{grid-column:1/-1}
+.resultTools .share{padding:14px;border-radius:16px;background:var(--field);margin:10px 0 0}
+.resultTools .shareHead{margin:0 0 10px}
+.resultTools .shareSettings{flex:1 0 100%;min-width:0}
+.share .shareSettings .sizeLabel,.share .socialFields label{display:block;font-weight:700;margin-bottom:10px}
+.share .socialFields input{cursor:text;background:var(--card);padding:9px;width:100%;min-height:44px;margin-top:5px;border-radius:10px;font-size:16px}
+.share .socialFields .notice:has([hidden]){display:none}
+.share .shareSettings select{background:var(--card)}
+.resultTools .previewShare{width:100%;background:var(--card)}
+.resultTools .actions{flex-wrap:wrap}
+.resultTools .actions button{flex:auto;justify-content:center}
+.analysisFold{margin-top:10px}
+@media(max-width:520px){#res.on .profile .name{font-size:24px}#res.on .profile .longName{font-size:18px}#res.on .score{font-size:15px}.resultBar{gap:5px}.resultBar button{padding-inline:8px}.resultTools summary{font-size:15px}.partners b{font-size:26px}}
+
+#f .identity button{margin:0;align-self:center}
+
+.scoring summary{color:var(--ac);font-size:14px;margin-top:12px;list-style:none;padding:6px 0}
+#res .traits p{text-wrap:pretty}
+#f .identity button:focus-visible,.identity button:hover{text-decoration:underline}
+#f #partner .secondPhoto{margin-bottom:6px}
+#f .two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:370px){#f .two{column-gap:8px}#f .two select{font-size:14px}#f input[type=number]{font-size:15px;padding-left:7px}}

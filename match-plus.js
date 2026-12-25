@@ -9,20 +9,20 @@ function emptyCopy(){
  const box=$('res');
  if(box.classList.contains('on')||opening)return;
  box.querySelector('h3').textContent=paired?'你們有多合拍？':'誰會是你的分身？';
- box.querySelector('p').textContent=paired?'填寫兩人的身高和體重，看看彼此的契合度。':'填寫身高和體重就能開始。';
+ box.querySelector('p').textContent=paired?'填寫兩人的身高和體重，看看彼此的契合度。':'輸入身高和體重，揭曉答案。';
 }
 function setupDuo(){
  for(const key of ['c','d','k','m','p','social','habit']){
    const node=$(key).closest('label').cloneNode(true);
    node.querySelector('select').id='b'+key;
-   $('partnerFields').append(node);
+   $('secondPrefs').append(node);
  }
  for(const id of ['solo','together'])$(id).onclick=()=>{
    paired=id==='together';$('partner').hidden=!paired;
    $('solo').setAttribute('aria-pressed',!paired);$('together').setAttribute('aria-pressed',paired);
    $('submitLabel').textContent=paired?'看看契合度':'開始配對';
    $('firstTitle').textContent=paired?'第一位訓練家':'訓練家資料';
-   if(paired){$('partner').open=true;document.querySelector('.personal').parentElement.open=true}
+   $('partner').open=paired;$('secondPrefs').hidden=!paired; $('prefTitle').textContent=paired?'第一位的生活與性格':'生活與性格';
    updateBusy();
    if(last.length){stopOpening();last=[];second=duo=null;clearResult()}
    emptyCopy();
@@ -109,21 +109,34 @@ function enhanceResult(p,k){
  if(user.p===''&&user.social===''&&user.d==='')summary.append(el('small','sub','靈感來自這隻寶可夢最突出的能力。'));
  if(duo)profile.after(comparePanel(p,duo.p));
  profile.after(options,summary);
+ const share=$('res').querySelector('.sharePanel'),refs=$('res').querySelector('.references');
+ const tools=el('div','resultTools',share,refs.querySelector('.languages'));
+ for(const menu of tools.children)menu.name='resultMenu';
+ options.after(tools);
+ const more=el('details','fold analysisFold',el('summary','','配對細節'));
+ while(summary.nextElementSibling && summary.nextElementSibling!==refs)more.append(summary.nextElementSibling);
+ refs.before(more);
+ if(duo)profile.after($('res').querySelector('.bond'));
 }
 function clearResult(){
  document.querySelectorAll('.extra').forEach(e=>e.remove());
  $('res').classList.remove('on','spark');$('res').innerHTML=blank;
 }
 function configureLayout(){
- setupBook();setupDuo();
+ setupBook();
  const fold=(target,title,open=false)=>{
    const wrapper=el('details','fold',el('summary','',title));target.before(wrapper);wrapper.append(target);wrapper.open=open;return wrapper;
  };
  const life=$('c').closest('.two');life.previousElementSibling.remove();
- const prefs=fold(life,'生活與性格 · 選填');
- const formats=fold($('tone').closest('.two'),'型態與配色');
- const personal=fold(document.querySelector('.personal'),'照片與 IG · 選填',innerWidth>680);
- $('f').addEventListener('reset',()=>{duo=second=null;$('solo').click();prefs.open=formats.open=false;personal.open=innerWidth>680;sharePrefs={ratio:'1080',shareIG:true,shareHeight:false,shareWeight:false}});
+ const variants=$('tone').closest('.two');
+ const advanced=fold(variants,'進階設定');
+ const title=el('h3','','生活與性格');title.id='prefTitle';
+ const other=el('div','two',el('h3','','第二位的生活與性格'));other.id='secondPrefs';other.hidden=true;
+ advanced.append(title,life,other);
+ $('partner').after(advanced);
+ $('h').closest('.two').before(document.querySelector('.personal'));
+ setupDuo();
+ $('f').addEventListener('reset',()=>{duo=second=null;$('solo').click();advanced.open=false;sharePrefs={ratio:'1080',shareIG:true,shareHeight:false,shareWeight:false}});
  $('tone').add(new Option('隨機邂逅','lucky'));
  function toneCopy(){
    const label={auto:'依照片和喜歡的顏色選擇配色，同分時優先選一般色。',lucky:'每次配對有 1/16 的機會遇到異色，這是本站設定的機率。'};

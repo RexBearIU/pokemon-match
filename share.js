@@ -9,6 +9,15 @@ function updateBusy(){
 function setupIdentity(identity,prefix){
  const $=key=>document.getElementById(key==='f'?key:prefix+key);
  const field=$('ig'),picker=$('photo'),thumb=$('avatar'),message=$('photoMsg'),link=$('igLink'),zoom=$('zoom');
+ const warning=$('igWarning');
+ const social=identity.social=field.closest('.socialFields');
+ social.remove();
+ const box=thumb.parentElement;
+ box.querySelector('svg').style.pointerEvents='none';
+ box.onclick=()=>{if(!source)picker.click()};
+ box.parentElement.querySelector('.photoTitle').remove();
+ const upload=$('upload');
+ upload.setAttribute('aria-label','上傳照片（選填）');
  let source=null,version=0,x=0,y=0,drag=null;
  function update(){
    const raw=field.value.trim();
@@ -16,7 +25,7 @@ function setupIdentity(identity,prefix){
    const valid=match&&!/^\.|\.$|\.\./.test(match[1])&&!/^(p|reel|stories|explore|direct|accounts)$/i.test(match[1]);
    identity.handle=valid?'@'+match[1]:'';
    field.setCustomValidity(!raw||valid?'':'請輸入 IG 帳號或個人頁網址');
-   $('igWarning').hidden=!raw||!!valid;
+   warning.hidden=!raw||!!valid;
    link.hidden=!valid;
    if(valid)link.href='https://www.instagram.com/'+match[1]+'/';
    else link.removeAttribute('href');
@@ -61,7 +70,9 @@ function setupIdentity(identity,prefix){
    ctx.clearRect(0,0,320,320);
    identity.original=source;thumb.hidden=!source;$('placeholder').toggleAttribute('hidden',!!source);
    $('crop').hidden=!source;
-   $('upload').textContent=source?'更換照片':'上傳照片';
+   upload.textContent=source?'更換照片':'上傳照片（選填）';
+   upload.setAttribute('aria-label',upload.textContent);
+   box.classList.toggle('vacant',!source);
    if(!source){identity.avatar=null;syncPhoto();return}
    const factor=320/Math.min(source.width,source.height)*Number(zoom.value);
    const w=source.width*factor,h=source.height*factor;
@@ -107,7 +118,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const section=document.querySelector('.personal').cloneNode(true);
  section.querySelectorAll('[id]').forEach(node=>node.id='b'+node.id);
  section.classList.add('secondPhoto');
- $('bw').closest('label').after(section);
+ $('partnerFields').prepend(section);
  setupIdentity(identity,'');setupIdentity(partnerIdentity,'b');
 });
 // Export a self-contained PNG. Only include trainer measurements on explicit opt-in.
@@ -280,7 +291,14 @@ async function resultPNG(p,v,trainer,illustrated){
 }
 function shareControls(p,v,trainer){
   const group=el('div','share'),row=el('div','actions'),status=el('span','feedback');
-  const settings=el('details','shareSettings',el('summary','','分享尺寸與隱私'));
+  const settings=el('div','shareSettings');
+  const toggle=el('summary','','分享結果');
+  const panel=el('details','sharePanel',toggle,group);
+  const socials=duo?[identity.social,partnerIdentity.social]:[identity.social];
+  socials.forEach((node,i)=>{
+    node.hidden=false;
+    node.querySelector('label').firstChild.nodeValue=(duo?(i?'第二位':'第一位')+' · ':'')+'IG 帳號（選填）';
+  });
   const ratio=el('select');ratio.id='ratio';ratio.setAttribute('aria-label','卡片比例');
   opts(ratio,'正方形 1:1',[[1350,'IG 貼文 4:5'],[1920,'IG 限時動態 9:16']]);ratio.options[0].value='1080';
   const options=el('div','checks');
@@ -291,12 +309,17 @@ function shareControls(p,v,trainer){
     const target=id==='shareAvatar'?'showPhoto':id==='shareAvatar2'?'bshowPhoto':null;
     if(target)input.checked=$(target).checked;
     input.onchange=()=>{sharePrefs[id]=input.checked;if(target)$(target).checked=input.checked;status.textContent=''};
-    options.append(el('label','',input,title));
+    const wrap=el('label','',input,title);
+    if(id==='shareAvatar')wrap.hidden=!identity.avatar;
+    if(id==='shareAvatar2')wrap.hidden=!partnerIdentity.avatar;
+    if(id==='originalPhoto')wrap.hidden=!(identity.avatar||duo&&partnerIdentity.avatar);
+    options.append(wrap);
   }
   $('showPhoto').onchange=()=>{$('shareAvatar').checked=$('showPhoto').checked};
   $('bshowPhoto').onchange=()=>{if($('shareAvatar2'))$('shareAvatar2').checked=$('bshowPhoto').checked};
   ratio.value=sharePrefs.ratio;ratio.onchange=()=>sharePrefs.ratio=ratio.value;
-  settings.append(ratio,options,el('p','notice','照片會保留背景。勾選「完整原照」會顯示裁切範圍外的內容，分享前請先預覽。'));
+  settings.append(el('label','sizeLabel','圖片尺寸',ratio),...socials,el('strong','','分享卡顯示內容'),options);
+  if(identity.avatar||(duo&&partnerIdentity.avatar))settings.append(el('p','notice','照片會保留背景。勾選「完整原照」會顯示裁切範圍外的內容，分享前請先預覽。'));
   status.setAttribute('role','status');
   const filename=duo?p.n+'-'+duo.p.n+'-雙人契合度.png':p.n+'-配對結果.png';
   const native=!!navigator.canShare?.({files:[new File(['x'],filename,{type:'image/png'})]});
@@ -342,7 +365,7 @@ function shareControls(p,v,trainer){
     }catch{status.textContent='無法產生預覽，請重試。'}
   };
   group.append(el('div','shareHead',settings,preview),row,status);
-  return group;
+  return panel;
 }
 
 

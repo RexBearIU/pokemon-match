@@ -103,7 +103,7 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 <button id="journal" aria-pressed="false">我的收藏</button><button id="night" aria-label="切換深淺色"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/></svg></button></div></nav>
 <header><div class="wrap">
 <div class="intro"><h1>我是哪一隻<span>寶可夢？</span></h1>
-<p>從 <b id="total"></b> 種寶可夢中，找出最像你的那一隻。</p></div>
+<p><b id="total"></b> 種寶可夢，誰最像你？</p></div>
 <div class="trio" aria-hidden="true"><i>✦</i><i>✦</i><i>✦</i><img src="home/7.webp" alt=""><img src="home/25.webp" alt=""><img src="home/133.webp" alt=""></div>
 </div></header><main>
 <div class="cols">
@@ -130,8 +130,8 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 <div class="sampling"><canvas id="sample" width="320" height="320" hidden aria-label="分析取色預覽"></canvas><div>
 <label><input type="checkbox" id="personOnly" checked>只分析人物，排除背景</label>
 <div id="palette" role="status"></div></div></div></div>
-<div id="photoMsg" role="status"></div><label>IG 帳號（選填）<input id="ig" autocomplete="off" autocapitalize="none" spellcheck="false" type="text" placeholder="@帳號或個人頁網址"></label><div id="igWarning" hidden>請檢查帳號格式，否則分享卡不會顯示帳號。</div>
-<div class="notice">只用於分享卡，不影響配對。 <a id="igLink" target="_blank" rel="noopener noreferrer" hidden>開啟 IG 個人頁</a></div>
+<div id="photoMsg" role="status"></div><div class="socialFields" hidden><label>IG 帳號（選填）<input id="ig" autocomplete="off" autocapitalize="none" spellcheck="false" type="text" placeholder="@帳號或個人頁網址"></label><div id="igWarning" hidden>請檢查帳號格式，否則分享卡不會顯示帳號。</div>
+<div class="notice"><a id="igLink" target="_blank" rel="noopener noreferrer" hidden>開啟 IG 個人頁</a></div></div>
 </div><p class="sub small">生活偏好 <span>選填</span></p>
 <div class="two">
 <label>喜歡的顏色<select id="c"></select></label>
@@ -140,11 +140,11 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 <label>平常的作息<select id="m"></select></label>
 <label>朋友聚會時<select id="social"></select></label><label>安排新計畫時<select id="habit"></select></label><label style="grid-column:1/-1">做事的風格<select id="p"></select></label>
 </div>
-<details hidden id="partner" class="fold"><summary>第二位訓練家</summary><div class="two" id="partnerFields"><label>身高（公分）<input id="bh" type="number" inputmode="decimal" step="any" placeholder="例如 165"></label><label>體重（公斤）<input id="bw" type="number" inputmode="decimal" step="any" placeholder="例如 58"></label></div></details>
+<details hidden id="partner" class="fold"><summary>第二位訓練家</summary><div class="two" id="partnerFields"><label>身高<span class="unit">公分</span><input id="bh" type="number" inputmode="decimal" step="any" placeholder="例如 165"></label><label>體重<span class="unit">公斤</span><input id="bw" type="number" inputmode="decimal" step="any" placeholder="例如 58"></label></div></details>
 <p id="err" role="alert"></p>
 <button class="go"><span class="ball" aria-hidden="true"><i></i></span><span id="submitLabel">開始配對</span></button>
 </form>
-<section class="card" id="res" aria-live="polite"><h2><em><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3Q12 11 20 12Q12 13 11 21Q10 13 2 12Q10 11 11 3ZM19 2v5m-2.5-2.5h5"/></svg></em>配對結果</h2><div class="stage"><div class="pad"></div><span class="ball" aria-hidden="true"><i></i></span><i>✦</i><i>✦</i><i>✦</i></div><h3>誰會是你的分身？</h3><p class="sub">填寫身高和體重就能開始。</p></section>
+<section class="card" id="res" aria-live="polite"><h2><em><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3Q12 11 20 12Q12 13 11 21Q10 13 2 12Q10 11 11 3ZM19 2v5m-2.5-2.5h5"/></svg></em>配對結果</h2><div class="stage"><div class="pad"></div><span class="ball" aria-hidden="true"><i></i></span><i>✦</i><i>✦</i><i>✦</i></div><h3>誰會是你的分身？</h3><p class="sub">輸入身高和體重，揭曉答案。</p></section>
 </div>
 <dialog id="drawer" aria-label="圖鑑詳情"></dialog>
 <section class="card" id="shelf" hidden><h2 id="savedTitle">我的收藏</h2><div class="tiles" id="savedGrid"></div>
@@ -198,6 +198,13 @@ for(const key of ['evolution','dexForm']){
 }
 const measure=p=>p.giant?D[p.base-1]:p;
 const sizeText=p=>p.h+' 公尺'+(p.giant?'／體重不明':'／'+p.w+' 公斤');
+function languageMenu(p){
+ const menu=el('details','languages',el('summary','','官方圖鑑'),el('div','languageList'));
+ for(const [lang,title] of [['tw','繁中'],['ja','日文'],['en','英文']]){
+   const a=official(p,lang);a.textContent=title;menu.lastChild.append(a);
+ }
+ return menu;
+}
 function official(p,lang='tw'){
  const id=String(p.base||p.id).padStart(4,'0');
  const [label,url,locale]={
@@ -278,12 +285,12 @@ function analysis(p,v,parts,sum,max){
   const f=x=>x.toFixed(1),tb=el('table'),row=(a,b,c)=>el('tr','',el('td','',a),el('td','num',b),el('td','num',c));
   tb.append(el('tr','',el('th','','項目'),el('th','num','得分'),el('th','num','滿分')),...parts.map(x=>row(x[0],f(x[1]),x[2])),row('總分',f(sum),max));
   const H=(measure(p).h/user.h).toFixed(3),W=(measure(p).w/user.w).toFixed(3);
-  return el('div','an',el('h2','',duo?'第一位的配對分析':'配對分析'),tb,
+  return el('div','an',el('h2','',duo?'第一位的配對分析':'配對分析'),tb,el('details','scoring',el('summary','','ⓘ 分數怎麼算？'),
     el('p','fx','相似度＝總分 ÷ 滿分＝'+f(sum)+' ÷ '+max+'＝'+Math.round(v*100)+'%'),
     ...(user.photo?[el('p','fx','照片得分＝'+photoParts(p,user.photo).map((n,i)=>visualNames[i]+' '+f(n*visualWeights[i])+'／'+visualWeights[i]).join(' ＋ ')),
     el('p','sub',(user.personOnly?'只取裁切範圍中的人物，含頭髮與衣服。':'取圓形裁切範圍，中央權重較高。')+'配色以整體占一半，頭髮和服裝各占四分之一，缺少的區域用整體補足。輪廓比較寬高比例與填滿程度。使用固定的立體版圖片作比較。')]:[]),
     el('p','fx','身高體重得分＝60 × e^−（ln(身高比)² ÷ 0.18＋ln(體重比)² ÷ 0.32）'),
-    el('p','sub','身高比 '+H+'，體重比 '+W+'（寶可夢 ÷ 你）。兩者越接近 1，分數越高。未作答的項目不計分。生活偏好符合即得滿分，做事風格按對應能力值排名，每低一名少 1.2 分，同分並列。'));
+    el('p','sub','身高比 '+H+'，體重比 '+W+'（寶可夢 ÷ 你）。兩者越接近 1，分數越高。未作答的項目不計分。生活偏好符合即得滿分，做事風格按對應能力值排名，每低一名少 1.2 分，同分並列。')));
 }
 function art(p,cls='thumb'){
   const img=el('img',cls);
@@ -310,7 +317,7 @@ function show(k){
   if(user.c!==''&&p.c==user.c)why.push('牠的主色正是你喜歡的'+COLOR[p.c]+'色');
   for(const q in LIFE)if(user[q]!==''){const [n,ts]=LIFE[q][user[q]],t=p.t.find(t=>ts.includes(t));if(t)why.push('你選了「'+n+'」，和牠的'+TYPE[t]+'屬性很搭')}
   if(user.p!==''&&p.s6[user.p]===Math.max(...p.s6))why.push('你們做事都「'+STYLE[user.p]+'」');
-  const refs=el('div','references',official(p),official(p,'ja'),official(p,'en'),modeButton(),link(p,'神奇寶貝百科'));
+  const refs=el('div','references',languageMenu(p),modeButton(),link(p,'神奇寶貝百科'));
   const rest=resultsList(k);
   box.replaceChildren(el('div','profile',el('div','',el('h2','',duo?'第一位訓練家':k?'也很像你':'你是'),el('div',p.n.length>7?'name longName':'name',p.n),el('div','sub',no(p)+'　'+p.g),
     el('div','score','相似度 '+Math.round(v*100)+'%')),art(p,'portrait')),
@@ -320,7 +327,7 @@ function show(k){
     ...(why.length?[el('ul','reasons',...why.map(line=>el('li','',line+'。')))]:[]),
     refs,family(p));
   box.classList.toggle('spark',!!p.shiny);box.querySelector('.profile').after(shareControls(p,v,user));
-  const extra=el('section','card extra',el('h2','',duo?'第一位的配對前五名':'配對前五名'),el('p','small sub','點選查看分析，每種寶可夢只列得分最高的型態。'),rest);
+  const extra=el('section','card extra',el('h2','',duo?'第一位的配對前五名':'配對前五名'),el('p','small sub','點選查看各自的配對分析。'),rest);
   if(user.photo){
     const details=el('div','photoBreakdown',el('strong','','照片比對'));
     const scores=photoParts(p,user.photo);
