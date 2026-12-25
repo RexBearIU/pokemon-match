@@ -108,6 +108,7 @@ new MutationObserver(mount).observe(result,{childList:true});
 let x=0,y=0,tx=0,ty=0,raf=0;
 function frame(){
  raf=0;
+ if(motion.matches)x=y=tx=ty=0;
  x+=(tx-x)*.16;y+=(ty-y)*.16;
  const depth=motion.matches?0:Math.min(1,scrollY/380);
  header.style.setProperty('--dx',x*17+'px');
@@ -125,6 +126,7 @@ addEventListener('pointermove',e=>{
 },{passive:true});
 addEventListener('scroll',()=>{if(!motion.matches&&!header.hidden)request()},{passive:true});
 document.documentElement.addEventListener('pointerleave',reset);
-motion.addEventListener('change',reset);
+motion.addEventListener('change',()=>{if(raf)cancelAnimationFrame(raf);raf=0;reset()});
 addEventListener('pageshow',reset);
 })();
+
