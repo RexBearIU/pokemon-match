@@ -22,7 +22,7 @@ main{margin-top:-42px}
 .stage:before{border:1px solid #5cbbff58;box-shadow:0 0 0 14px #66beff0a,0 0 0 35px #66beff09}
 .stage:after{border:2px dashed #67beff60;width:82%;transform:translate(calc(var(--sx,0px) * -1),calc(var(--sy,0px) * -1))}
 .stage.lit .ball{display:none}
-canvas{pointer-events:none}
+.stage canvas,.profile canvas{pointer-events:none}
 .stage canvas{position:absolute;width:49%;z-index:2;filter:drop-shadow(0 16px 9px #1352a329);transform:translate(var(--sx,0px),var(--sy,0px))}
 .pad{bottom:8%;width:72%;height:18%;background:radial-gradient(ellipse,#4775bf96,#9de7ff 33%,#ddfbff 57%,#fff 59%,#bfdeff 65%,#fff 69%);box-shadow:0 4px 0 #c3e3ff,0 8px 1px #449bf9,0 10px 0 #9cefff,0 14px 0 #1b67c8,0 21px 18px #337fe64d;transform:translateX(calc(.35 * var(--sx,0px)))}
 .stage>i{z-index:3;translate:calc(var(--sx,0px) * 1.6) calc(var(--sy,0px) * 2)}
@@ -180,3 +180,16 @@ h1{font-size:40px;margin-bottom:6px}
 #tb td:nth-child(2){white-space:normal}
 @media(min-width:901px){#res.on .portrait{max-height:205px}.tools>*{flex-basis:140px}}
 @media(max-width:540px){#f .variants{grid-template-columns:1fr 1fr}.variants select{font-size:14px}}
+#avatar{pointer-events:auto;user-select:none;touch-action:none;cursor:grab}
+#avatar:active{cursor:grabbing}
+.avatarBox:has(#avatar:not([hidden])){width:106px;height:106px;flex:none}
+#res.on .references{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10px;text-align:center}
+.references .official{font-size:16px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:13px;font-weight:900;text-decoration:none;padding:12px 6px;box-shadow:0 3px 0 #11479f;color:white;background:linear-gradient(#3189fb,#1356cd)}
+.references .official.tw{background:linear-gradient(#fa4e55,#dd1c32);box-shadow:0 3px 0 #ae142b}
+.references .official:hover{filter:brightness(1.09)}
+#res.on .references .mode{margin:4px 0 0}
+.family:not(:empty){margin-top:16px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.family button{font-size:14px;padding:3px 9px;border-width:1px}
+.family .thumb{height:40px;width:40px}
+.giantNote{font-size:14px;color:var(--sub);padding:10px;background:var(--field);border-radius:10px}
+@media(max-width:520px){.references .official{font-size:14px}.avatarBox:has(#avatar:not([hidden])){width:86px;height:86px}}

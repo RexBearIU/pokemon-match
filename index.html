@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>我是哪一隻寶可夢？</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml"><title>我是哪一隻寶可夢？</title>
 <meta name="description" content="寶可夢身高體重配對測驗。輸入身高、體重，再回答喜歡的顏色、假日活動、天氣、作息和做事風格，就能找出最像自己的寶可夢。附 1025 隻寶可夢的身高體重列表，可搜尋、篩選和排序。中文介面，有淺色和深色外觀。">
 
 <style>
@@ -103,7 +103,7 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 <button id="night" aria-label="切換深淺色"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/></svg></button></div></nav>
 <header><div class="wrap">
 <div class="intro"><h1>我是哪一隻<span>寶可夢？</span></h1>
-<p>用身高、體重和照片，找出最像你的寶可夢！<br><b id="total"></b> 種寶可夢 · 97 種 Mega 型態 · 支援異色配對</p></div>
+<p>用身高、體重和照片，找出最像你的寶可夢！<br><b id="total"></b> 種寶可夢 · Mega · 超極巨化 · 地區型態 · 異色</p></div>
 <div class="trio" aria-hidden="true"><i>✦</i><i>✦</i><i>✦</i><img src="home/7.webp" alt=""><img src="home/25.webp" alt=""><img src="home/133.webp" alt=""></div>
 </div></header><main>
 <div class="cols">
@@ -114,21 +114,21 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 <label>體重<span class="unit">公斤</span><input id="w" type="number" inputmode="decimal" min="2" max="650" step="any" placeholder="例如 65"></label>
 </div>
 <div class="two variants">
-<label>進化型態<select id="evolution"><option value="all">全部型態</option><option value="base">一般型態</option><option value="mega">只配 Mega</option></select></label>
+<label>配對型態<select id="evolution"><option value="all">全部型態</option><option value="base">一般型態</option><option value="mega">只配 Mega</option></select></label>
 <label>色彩<select id="tone"><option value="auto">自動配色</option><option value="normal">一般色</option><option value="shiny">只配異色</option></select></label>
-<div class="notice">自動配色會依照片和喜歡的顏色擇優，分數相同時優先選一般色。</div></div><div class="personal">
+<div class="notice">自動配色依照片和喜歡的顏色擇優，同分優先一般色。超極巨化及無極巨化以巨大化前的身材計分。</div></div><div class="personal">
 <div class="identity">
 <div class="avatarBox"><canvas id="avatar" width="320" height="320" hidden aria-label="拖曳調整大頭貼"></canvas><svg id="placeholder" width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg></div>
 <div class="photoTitle">照片配對 <small>選填</small><div class="notice">拖曳或縮放照片，讓主體靠近中央。</div></div>
 <button type="button" id="upload">上傳照片</button><input hidden type="file" id="photo" accept="image/jpeg,image/png,image/webp">
 </div>
-<div id="crop" hidden><label>縮放<input id="zoom" type="range" min="1" max="4" value="1" step=".05"></label><span>拖曳頭像調整位置</span><button id="remove" type="button">移除</button></div>
+<div id="crop" hidden><label>縮放<input id="zoom" type="range" min="1" max="4" value="1.2" step=".05"></label><span>拖曳頭像調整位置</span><button id="remove" type="button">移除</button></div>
 <div id="options" hidden>
 <label><input type="checkbox" id="usePhoto" checked>照片納入配對</label>
 <label><input type="checkbox" id="showPhoto" checked>分享圖顯示照片</label>
 <div id="palette"></div></div>
 <div id="photoMsg" role="status"></div><label>IG 帳號（選填）<input id="ig" autocomplete="off" autocapitalize="none" spellcheck="false" type="text" placeholder="@帳號或個人頁網址"></label><div id="igWarning" hidden>帳號格式不符，分享圖將略過帳號。</div>
-<div class="notice">帳號只顯示在分享圖，不影響配對。 <a id="igLink" target="_blank" rel="noopener noreferrer" hidden>開啟 IG 個人頁</a></div>
+<div class="notice">帳號只用於分享。大頭貼請自行上傳。 <a id="igLink" target="_blank" rel="noopener noreferrer" hidden>開啟 IG 個人頁</a></div>
 </div><p class="sub small">生活偏好 <span>選填</span></p>
 <div class="two">
 <label>喜歡的顏色<select id="c"></select></label>
@@ -155,9 +155,9 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 <div class="scroll"><table><thead><tr><th>編號</th><th>名稱與圖片</th><th>屬性</th><th class="num">身高</th><th class="num">體重</th><th>顏色與體型</th></tr></thead><tbody id="tb"></tbody></table></div>
 <button id="more">再顯示 60 筆</button>
 </section>
-<p class="sub small" style="margin-top:20px">配對只在你的瀏覽器內計算，不會上傳個人資料。數值整理自公開的寶可夢資料庫（<a href="https://pokeapi.co/" target="_blank" rel="noopener noreferrer">資料來源</a>），插圖來自 <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener noreferrer">PokeAPI 圖庫</a>。含 97 筆 Mega 型態。異色與 Mega 的代表色由立體版圖片估算，少數異色缺插畫時使用立體版。寶可夢的名稱與形象屬於其權利人，這是非官方的趣味網頁。</p>
+<p class="sub small" style="margin-top:20px">配對只在你的瀏覽器內計算，不會上傳個人資料。數值整理自公開的寶可夢資料庫（<a href="https://pokeapi.co/" target="_blank" rel="noopener noreferrer">資料來源</a>），插圖來自 <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener noreferrer">PokeAPI 圖庫</a>。含 97 筆 Mega 與 34 筆超極巨化。異色和特殊型態的代表色由圖片估算，缺少某一畫風時沿用另一版本。寶可夢的名稱與形象屬於其權利人，這是非官方的趣味網頁。</p>
 </main>
-<script src="mega.js"></script><script src="features.js"></script><script src="vision.js"></script><script src="share.js"></script><script src="data.js"></script>
+<script src="extra.js"></script><script src="mega.js"></script><script src="features.js"></script><script src="vision.js"></script><script src="share.js"></script><script src="data.js"></script>
 <script>
 const $=i=>document.getElementById(i),D=window.POKEMON||[];
 const TYPE=['','一般','格鬥','飛行','毒','地面','岩石','蟲','幽靈','鋼','火','水','草','電','超能力','冰','龍','惡','妖精'];
@@ -183,7 +183,34 @@ $('total').textContent=D.length.toLocaleString('en-US');
 const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e};
 const ty=(t,x='')=>{const e=el('span','tag ty',TYPE[t]+x);e.style.setProperty('--k',TC[t]);return e};
 // Species numbers stay separate from the artwork keys for alternate forms.
-const FORMS=[...D,...window.MEGA].sort((a,b)=>(a.base||a.id)-(b.base||b.id)||a.id-b.id);
+const kinds={mega:'Mega 進化',gmax:'超極巨化',eternamax:'無極巨化',primal:'原始回歸',region:'地區型態',special:'其他特殊型態'};
+for(const key of ['evolution','dexForm']){
+ for(const [id,title] of Object.entries(kinds))if(id!=='mega')$(key).add(new Option(title,id));
+}
+const measure=p=>p.giant?D[p.base-1]:p;
+const sizeText=p=>p.h+' 公尺'+(p.giant?'／體重不明':'／'+p.w+' 公斤');
+function official(p,tw=true){
+ const id=String(p.base||p.id).padStart(4,'0');
+ const a=el('a','official '+(tw?'tw':'cn'),tw?'官方圖鑑・繁中':'官方圖鑑・簡中');
+ a.href=tw?'https://tw.portal-pokemon.com/pokedex/'+id+'/':'https://dex.pokemon.cn/play/pokedex/'+id;
+ a.target='_blank';a.rel='noopener noreferrer';
+ a.setAttribute('aria-label',D[Number(id)-1].n+a.textContent+'（開新分頁）');
+ return a;
+}
+function family(p){
+ const id=p.base||p.id,section=el('div','family'),parent=PARENTS[id];
+ const relatives=D.filter(r=>r.id===parent||PARENTS[r.id]===id);
+ if(relatives.length){
+  section.append(el('strong','','物種進化關係'));
+  for(const r of relatives){
+   const b=el('button','',art(r),el('span','',(r.id===parent?'進化前 · ':'可進化成 · ')+r.n));
+   b.type='button';b.onclick=()=>{$('dexForm').value='base';$('dexTone').value='normal';$('ft').value='';$('q').value=r.id;lim=60;list();$('dex').click()};
+   section.append(b);
+  }
+ }
+ return section;
+}
+const FORMS=[...D,...window.MEGA.map(p=>({...p,kind:'mega'})),...window.EXTRA].sort((a,b)=>(a.base||a.id)-(b.base||b.id)||a.id-b.id);
 function variantColor(id){
   const bins=VISUAL[id];
   const map=[8,3,10,5,5,5,2,2,2,7,7,6,1,4,9];
@@ -197,7 +224,7 @@ const pairs=FORMS.map(base=>{
  return [normal,{...base,base:base.base||base.id,id,shiny:true,n:'異色'+base.n,c:variantColor(id)}];
 });
 function candidates(form,tone){
-  return pairs.filter(([p])=>form==='all'||(form==='mega')===!!p.base)
+  return pairs.filter(([p])=>form==='all'||form===(p.kind||'base'))
    .map(pair=>tone==='auto'?pair:[pair[tone==='shiny'?1:0]]);
 }
 function matchForms(){
@@ -209,7 +236,7 @@ function matchForms(){
 }
 function formTag(p){
  const out=[];
- if((p.shiny?p.id-20000:p.id)>10000)out.push(el('span','tag megaBadge','Mega 進化'));
+ if(p.kind)out.push(el('span','tag megaBadge',kinds[p.kind]));
  if(p.shiny)out.push(el('span','tag shinyBadge','✦ 異色'));
  return out;
 }
@@ -217,7 +244,7 @@ const no=p=>'編號 '+String(p.base||p.id).padStart(4,'0');
 const link=(p,t)=>{const a=el('a','',t);a.href='https://wiki.52poke.com/zh-hant/'+encodeURIComponent(p.base?D[p.base-1].n:p.n);a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label','在神奇寶貝百科查看'+p.n+'的介紹（開新分頁）');return a};
 // 身高體重用對數差比較（差幾倍，而不是差幾公分）；沒選的項目不計分
 function score(p,u){
-  const dh=Math.log(p.h/u.h),dw=Math.log(p.w/u.w);
+  const dh=Math.log(measure(p).h/u.h),dw=Math.log(measure(p).w/u.w);
   const parts=[['身高體重',60*Math.exp(-(dh*dh/.18+dw*dw/.32)),60]];
   if(u.photo)parts.push(["照片特徵",photoScore(p,u.photo),25]);
   const add=(n,on,wt,v)=>{if(on!=='')parts.push([n,wt*v,wt])};
@@ -235,7 +262,7 @@ function bars(label,a,b,unit,name){
 function analysis(p,v,parts,sum,max){
   const f=x=>x.toFixed(1),tb=el('table'),row=(a,b,c)=>el('tr','',el('td','',a),el('td','num',b),el('td','num',c));
   tb.append(el('tr','',el('th','','項目'),el('th','num','得分'),el('th','num','滿分')),...parts.map(x=>row(x[0],f(x[1]),x[2])),row('總分',f(sum),max));
-  const H=(p.h/user.h).toFixed(3),W=(p.w/user.w).toFixed(3);
+  const H=(measure(p).h/user.h).toFixed(3),W=(measure(p).w/user.w).toFixed(3);
   return el('div','an',el('h2','','分析公式'),tb,
     el('p','fx','相似度＝總分 ÷ 滿分＝'+f(sum)+' ÷ '+max+'＝'+Math.round(v*100)+'%'),
     ...(user.photo?[el('p','fx','照片得分＝'+photoParts(p,user.photo).map((n,i)=>['配色','明暗','鮮豔度','紋理'][i]+' '+f(n*[13,5,4,3][i])+'／'+[13,5,4,3][i]).join(' ＋ ')),
@@ -252,7 +279,7 @@ function art(p,cls='thumb'){
   return img;
 }
 function entry(p){
-  const a=link(p,p.n);
+  const a=official(p);a.className='dexName';a.textContent=p.n;
   a.prepend(art(p));if(p.shiny)a.classList.add('shinyName');
   return a;
 }
@@ -268,18 +295,16 @@ function show(k){
   if(user.c!==''&&p.c==user.c)why.push('你喜歡'+COLOR[p.c]+'色，牠剛好是'+COLOR[p.c]+'色系');
   for(const q in LIFE)if(user[q]!==''){const [n,ts]=LIFE[q][user[q]],t=p.t.find(t=>ts.includes(t));if(t)why.push('你選了「'+n+'」，和牠的'+TYPE[t]+'屬性很搭')}
   if(user.p!==''&&p.s6[user.p]===Math.max(...p.s6))why.push('你們做事都「'+STYLE[user.p]+'」');
-  const pic=link(p,'官方圖鑑（英文）');
-  pic.href='https://www.pokemon.com/us/pokedex/'+(p.base||p.id);
-  pic.setAttribute('aria-label',p.n+'官方圖鑑（英文，開新分頁）');
-  const refs=el('div','references',modeButton(),pic,link(p,'神奇寶貝百科'));
+  const refs=el('div','references',official(p),official(p,false),modeButton(),link(p,'神奇寶貝百科'));
   const rest=el('div');rest.id='rest';
-  last.forEach((r,i)=>{if(i===k)return;const b=el('button','',art(r.p),el('span','',r.p.n+'　'+r.p.h+' 公尺／'+r.p.w+' 公斤'),el('b','',Math.round(r.v*100)+'%'));b.type='button';b.onclick=()=>{show(i);box.scrollIntoView()};rest.append(b)});
+  last.forEach((r,i)=>{if(i===k)return;const b=el('button','',art(r.p),el('span','',r.p.n+'　'+sizeText(r.p)),el('b','',Math.round(r.v*100)+'%'));b.type='button';b.onclick=()=>{show(i);box.scrollIntoView()};rest.append(b)});
   box.replaceChildren(el('div','profile',el('div','',el('h2','',k?'也很像你':'你是'),el('div',p.n.length>7?'name longName':'name',p.n),el('div','sub',no(p)+'　'+p.g),
     el('div','score','相似度 '+Math.round(v*100)+'%')),art(p,'portrait')),
     el('div','',...formTag(p),...p.t.map(t=>ty(t,'屬性')),el('span','tag',dot,COLOR[p.c]+'色'),el('span','tag',SHAPE[p.s]),...(p.r?[el('span','tag',p.r===2?'幻之寶可夢':'傳說的寶可夢')]:[])),
-    bars('身高',+(user.h*100).toFixed(1),+(p.h*100).toFixed(1),'公分',p.n),bars('體重',user.w,p.w,'公斤',p.n),
+    ...(p.giant?[el('p','giantNote',kinds[p.kind]+'身高 '+p.h+' 公尺，體重不明。身材分數採用巨大化前的身高與體重。')]:[]),
+    bars('身高',+(user.h*100).toFixed(1),+(measure(p).h*100).toFixed(1),'公分',measure(p).n),bars('體重',user.w,measure(p).w,'公斤',measure(p).n),
     el('p','',why.length?''+why.join('；')+'。':'這次主要依照身高和體重配對。'),
-    refs);
+    refs,el('div','notice','若台灣官網維護中，可改用簡中圖鑑。'),family(p));
   box.classList.toggle('spark',!!p.shiny);box.querySelector('.profile').after(shareControls(p,v,user));
   const extra=el('section','card extra',el('h2','','其他相似的寶可夢'),rest);
   if(user.photo){
@@ -336,15 +361,16 @@ $('night').onclick=()=>{
 function list(){
   const q=$('q').value.trim().toLowerCase(),t=$('ft').value,o=$('so').value;
   const L=candidates($('dexForm').value,$('dexTone').value).flat().filter(p=>(!t||p.t.includes(+t))&&(!q||p.n.toLowerCase().includes(q.replace(/mega\s*/g,'超級').replace(/\s/g,''))||(/^\d+$/.test(q)&&(p.base||p.id)===+q)));
-  if(o!=='id')L.sort((a,b)=>(a[o[0]]-b[o[0]])*(o[1]==='d'?-1:1)||a.id-b.id);
+  if(o!=='id')L.sort((a,b)=>(Number(a[o[0]]==null)-Number(b[o[0]]==null))||(a[o[0]]-b[o[0]])*(o[1]==='d'?-1:1)||a.id-b.id);
   $('cnt').textContent=L.length?'符合 '+L.length+' 筆，顯示 '+Math.min(lim,L.length)+' 筆':'找不到符合的寶可夢，換個關鍵字試試。';
-  $('tb').replaceChildren(...L.slice(0,lim).flatMap(p=>{const d=el('span','dot');d.style.background=HEX[p.c];const info=el('td','',...p.t.map(t=>ty(t)),COLOR[p.c]+'色，'+SHAPE[p.s]);info.colSpan=4;return [el('tr','',el('td','',String(p.base||p.id).padStart(4,'0')),el('td','',entry(p)),el('td','',...p.t.map(t=>ty(t))),el('td','num',p.h+' 公尺'),el('td','num',p.w+' 公斤'),el('td','',el('span','tag',d,COLOR[p.c]+'色，'+SHAPE[p.s]))),el('tr','mobile-info',info)]}));
+  $('tb').replaceChildren(...L.slice(0,lim).flatMap(p=>{const d=el('span','dot');d.style.background=HEX[p.c];const info=el('td','',...p.t.map(t=>ty(t)),COLOR[p.c]+'色，'+SHAPE[p.s]);info.colSpan=4;return [el('tr','',el('td','',String(p.base||p.id).padStart(4,'0')),el('td','',entry(p)),el('td','',...p.t.map(t=>ty(t))),el('td','num',p.h+' 公尺'),el('td','num',p.giant?'不明':p.w+' 公斤'),el('td','',el('span','tag',d,COLOR[p.c]+'色，'+SHAPE[p.s]))),el('tr','mobile-info',info)]}));
   $('more').hidden=lim>=L.length;
 }
 ['q','ft','so','dexForm','dexTone'].forEach(i=>$(i).oninput=()=>{lim=60;list()});$('more').onclick=()=>{lim+=60;list()};list();
 </script>
 
 </body></html>
+
 
 
 

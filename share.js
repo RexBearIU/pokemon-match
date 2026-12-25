@@ -45,8 +45,8 @@ function setupIdentity(){
  $('upload').onclick=()=>picker.click();
  $('remove').onclick=clear;
  zoom.oninput=render;
- thumb.onpointerdown=e=>{thumb.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,x,y]};
- thumb.onlostpointercapture=()=>drag=null;
+ thumb.onpointerdown=e=>{e.preventDefault();thumb.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,x,y]};
+ thumb.onlostpointercapture=()=>drag=null;thumb.onpointercancel=()=>drag=null;
  thumb.onpointermove=e=>{
    if(!drag||!thumb.hasPointerCapture(e.pointerId))return;
    const ratio=320/thumb.clientWidth;
@@ -61,7 +61,7 @@ function setupIdentity(){
    try{
      const img=new Image();img.src=url;await img.decode();
      if(id!==version)return;
-     source=img;x=y=0;zoom.value=1;render();message.textContent=identity.avatar?'':'裁切範圍內沒有可分析的圖片，請調整位置。';
+     source=img;x=y=0;zoom.value=1.2;render();message.textContent=identity.avatar?'':'裁切範圍內沒有可分析的圖片，請調整位置。';
    }catch{if(id===version)message.textContent='無法讀取這張照片，請換一張圖片。'}
    finally{URL.revokeObjectURL(url)}
  };
@@ -120,7 +120,7 @@ async function resultPNG(p,v,trainer,illustrated){
   label('相似度 '+Math.round(v*100)+'%',540,663,43);
   label(p.n,540,790,94,ink,875);
   label(no(p)+'   ·   '+p.g+'   ·   '+p.t.map(t=>TYPE[t]).join('／')+'屬性',540,859,36,blue);
-  label('寶可夢身高 '+p.h+' 公尺    體重 '+p.w+' 公斤',540,923,32,'#526681');
+  label('寶可夢身高 '+p.h+' 公尺    體重 '+(p.giant?'不明':p.w+' 公斤'),540,923,32,'#526681');
   label(trainer?'我的身高 '+ +(trainer.h*100).toFixed(1)+' 公分    體重 '+trainer.w+' 公斤':'寶可夢配對  ·  來測測你像哪一隻！',540,987,32,ink);
   return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('PNG')),'image/png'));
 }
