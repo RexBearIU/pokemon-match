@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我是哪一隻寶可夢？</title>
+<meta name="description" content="寶可夢身高體重配對測驗。輸入身高、體重，再回答喜歡的顏色、假日活動、天氣、作息和做事風格，就能找出最像自己的寶可夢。附 1025 隻寶可夢的身高體重列表，可搜尋、篩選和排序。中文介面，有淺色和深色外觀。">
+
+<style>
+:root{color-scheme:light dark;--sky:light-dark(#bfe3f7,#17233d);--sun:light-dark(#fff,#e8ecf5);--far:light-dark(#a5d3ec,#1f3054);--near:light-dark(#84bfe0,#283d68);--blade:light-dark(#69abd1,#31497a);--bg:light-dark(#f3f6fa,#10182a);--card:light-dark(#fff,#1b263e);--field:light-dark(#f6f8fb,#141d32);--ink:light-dark(#1c2740,#edf1f9);--sub:light-dark(#566179,#adb8ce);--line:light-dark(#c9d3e2,#3a4a6b);--soft:light-dark(#e8edf4,#2a3754);--ac:light-dark(#1565a8,#8cc4f5);--on:light-dark(#fff,#0d1a2c);--tc:#4a9be8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Chiron GoRound TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+header{position:relative;background:var(--sky);overflow:hidden;padding:44px 16px 150px}
+header>div{position:relative;max-width:1080px;margin:auto}
+header svg{position:absolute;inset:auto 0 0;width:100%;height:150px;display:block}
+.sun{position:absolute;width:120px;height:120px;border-radius:50%;background:var(--sun);right:8%;top:34px}
+main{position:relative;max-width:1112px;margin:-70px auto 0;padding:0 16px 56px}
+h1{font-size:clamp(32px,6vw,52px);font-weight:900;line-height:1.1;margin:0 0 12px}
+header p{max-width:32em;text-wrap:balance;margin:0;font-weight:700}
+h2{font-size:22px;font-weight:900;margin:0 0 14px}
+p{margin:0 0 12px}.sub{color:var(--sub)}.small{font-size:14px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:22px;margin:0 0 32px;align-items:start}
+@media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}.sun{width:76px;height:76px;top:auto;bottom:96px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 6px 20px rgb(20 40 80/.1)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+label{display:block;font-weight:700;margin-bottom:14px}
+input,select{display:block;width:100%;min-height:46px;margin-top:4px;padding:9px 12px;font:inherit;font-weight:400;color:var(--ink);background:var(--field);border:2px solid var(--line);border-radius:14px}
+button{font:inherit;cursor:pointer;min-height:46px;border-radius:14px;border:2px solid var(--line);background:var(--field);color:var(--ink);padding:9px 14px}
+button:hover{background:var(--soft)}
+button.go{width:100%;background:var(--ac);color:var(--on);font-size:19px;font-weight:900;border-radius:99px;border-color:var(--ac)}
+button.go:hover{background:color-mix(in srgb,var(--ac) 88%,var(--ink))}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--ac);font-weight:700}
+#err{color:light-dark(#b3261e,#ffb4ab);font-weight:700}
+#res{background:linear-gradient(color-mix(in srgb,var(--tc) 48%,var(--card)) 0 190px,var(--card) 190px)}
+#res:not(.on){background:var(--card)}#res .sub{color:var(--ink)}
+.name{font-size:clamp(34px,6vw,46px);font-weight:900;line-height:1.15}
+.score{display:inline-block;font-size:18px;font-weight:900;background:var(--card);border:2px solid var(--line);border-radius:99px;padding:2px 14px;margin:8px 0 26px}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:99px;padding:3px 12px;margin:0 6px 6px 0;font-size:14px;white-space:nowrap}
+.tag.ty{background:color-mix(in srgb,var(--k) 40%,var(--card));font-weight:700}
+.dot{width:14px;height:14px;border-radius:50%;border:1px solid var(--sub)}
+.bar{display:grid;grid-template-columns:5em 1fr 6.5em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar>div{background:var(--soft);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:14px;border-radius:99px;background:var(--tc);min-width:4px}.bar.me i{background:var(--sub)}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.grp{margin:16px 0}
+#rest button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;margin-top:8px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}.tools>*{flex:1 1 170px;margin:0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:760px;font-size:15px}
+th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{color:var(--sub);font-size:14px}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#more{margin-top:14px}
+
+.an{background:var(--field);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 22px}.an p{font-size:14px;margin:0 0 8px}
+.an table{min-width:0;font-size:14px;margin-bottom:12px}.an td,.an th{padding:6px 4px}.an tr:last-child td{font-weight:900}
+.fx{font-weight:700;overflow-wrap:anywhere}
+#res{scroll-margin-top:14px;overflow:hidden}
+#res:not(.on){align-self:stretch;display:grid;align-content:center;text-align:center;background:linear-gradient(155deg,var(--card) 35%,color-mix(in srgb,var(--sky) 42%,var(--card)))}
+.preview{display:flex;align-items:end;justify-content:center;isolation:isolate;position:relative;margin:8% auto 9%;width:100%}
+.preview:before{content:'';position:absolute;width:65%;aspect-ratio:1;bottom:-16%;border-radius:50%;background:radial-gradient(var(--sky),transparent 72%);z-index:-1}
+.preview img{width:38%;margin:0 -3%;filter:drop-shadow(0 10px 4px #19395a20)}
+.preview img:nth-child(2){z-index:1;width:44%;margin-bottom:4%}
+#res:not(.on) h2{font-size:26px;margin-bottom:6px}
+#res:not(.on) p{color:var(--sub)}
+#res.on{background:var(--card)}
+.profile{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:-22px -22px 18px;padding:18px 22px;background:linear-gradient(120deg,color-mix(in srgb,var(--tc) 25%,var(--card)),color-mix(in srgb,var(--tc) 9%,var(--card)))}
+.profile h2{font-size:16px;color:var(--sub);margin:0 0 6px}
+.profile .name{font-size:clamp(26px,3.1vw,40px);margin-bottom:8px;overflow-wrap:anywhere}
+.profile .score{margin:12px 0 0;border:none;font-size:16px;padding:4px 14px}
+.portrait{width:44%;flex:none;aspect-ratio:1;background:radial-gradient(circle,var(--card) 58%,transparent 59%);filter:drop-shadow(0 6px 6px #18304818)}
+.thumb{width:54px;height:54px;vertical-align:middle;object-fit:contain;flex:none}
+#rest button{align-items:center}
+#rest button span{flex:1}
+#rest button b{color:var(--ac)}
+.references{display:flex;gap:18px;flex-wrap:wrap;margin:16px 0}
+.tools input{flex-grow:2}
+#tb td:nth-child(2){white-space:nowrap}
+#tb td:nth-child(2) a{text-decoration:none;color:var(--ink)}
+#tb td:nth-child(2) a:hover{text-decoration:underline}
+#tb .thumb{margin-right:8px}
+.mobile-info{display:none}
+@media(max-width:520px){
+.mobile-info{display:table-row;color:var(--sub)}
+.mobile-info td{padding-top:0}
+#tb tr:not(.mobile-info) td{border-bottom:none}
+.mobile-info .tag{font-size:12px;padding:2px 8px;margin-bottom:0}
+.card{padding:16px}.profile{margin:-16px -16px 16px;padding:16px}.profile .sub{font-size:13px}
+.profile .score{font-size:14px;padding:4px 10px}.bar{grid-template-columns:4em 1fr auto;gap:6px}
+.tools>*{flex-basis:40%}.tools input{flex-basis:100%}
+.two select{padding-inline:6px;font-size:15px}
+.scroll table{min-width:0}.scroll th,.scroll td{padding:8px 3px;font-size:13px}
+.scroll :is(th,td):nth-child(3),.scroll :is(th,td):nth-child(6){display:none}
+#tb .thumb{display:block;width:44px;height:44px;margin:0 auto}
+#tb td:nth-child(2){white-space:normal;text-align:center}
+.scroll th:nth-child(2){text-align:center}
+}
+</style><link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<nav><div class="wrap"><strong><span class="ball" aria-hidden="true"><i></i></span>寶可夢配對</strong>
+<button id="quiz" aria-pressed="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3Q12 11 20 12Q12 13 11 21Q10 13 2 12Q10 11 11 3ZM19 2v5m-2.5-2.5h5"/></svg>配對測驗</button><button id="dex" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M7 3v18M11 8h5M11 12h3"/></svg>全國圖鑑</button>
+<button id="night" aria-label="切換深淺色"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/></svg></button></div></nav>
+<header><div class="wrap">
+<div class="intro"><h1>我是哪一隻<span>寶可夢？</span></h1>
+<p>輸入身高、體重和生活偏好，<br>從 <b id="total"></b> 隻寶可夢中，找出最像你的那一隻！</p></div>
+<div class="trio" aria-hidden="true"><i>✦</i><i>✦</i><i>✦</i><img src="home/7.webp" alt=""><img src="home/25.webp" alt=""><img src="home/133.webp" alt=""></div>
+</div></header><main>
+<div class="cols">
+<form class="card" id="f" novalidate>
+<h2><em><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21v-2a6 5 0 0 1 6-5h4a6 5 0 0 1 6 5v2Z"/></svg></em>訓練家資料<button id="reset" type="reset">重新填寫</button></h2>
+<div class="two">
+<label>身高<span class="unit">公分</span><input id="h" type="number" inputmode="decimal" min="30" max="272" step="any" placeholder="例如 170"></label>
+<label>體重<span class="unit">公斤</span><input id="w" type="number" inputmode="decimal" min="2" max="650" step="any" placeholder="例如 65"></label>
+</div>
+<p class="sub small">生活偏好 <span>選填</span></p>
+<div class="two">
+<label>喜歡的顏色<select id="c"></select></label>
+<label>假日最想做什麼<select id="d"></select></label>
+<label>喜歡的天氣<select id="k"></select></label>
+<label>平常的作息<select id="m"></select></label>
+<label style="grid-column:1/-1">做事的風格<select id="p"></select></label>
+</div>
+<p id="err" role="alert"></p>
+<button class="go"><span class="ball" aria-hidden="true"><i></i></span>開始配對</button>
+</form>
+<section class="card" id="res" aria-live="polite"><h2><em><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3Q12 11 20 12Q12 13 11 21Q10 13 2 12Q10 11 11 3ZM19 2v5m-2.5-2.5h5"/></svg></em>配對結果</h2><div class="stage"><div class="pad"></div><span class="ball" aria-hidden="true"><i></i></span><i>✦</i><i>✦</i><i>✦</i></div><h3>誰會是你的分身？</h3><p class="sub">填好訓練家資料，按下「開始配對」揭曉答案。</p></section>
+</div>
+<section class="card" id="catalog" hidden>
+<h2>全國圖鑑</h2>
+<div class="tools">
+<input id="q" type="search" placeholder="搜尋名稱或編號" aria-label="搜尋">
+<select id="ft" aria-label="篩選屬性"></select>
+<select id="so" aria-label="排序"><option value="id">依編號</option><option value="hd">由高到矮</option><option value="ha">由矮到高</option><option value="wd">由重到輕</option><option value="wa">由輕到重</option></select>
+</div>
+<p class="sub small" id="cnt"></p>
+<div class="scroll"><table><thead><tr><th>編號</th><th>名稱與圖片</th><th>屬性</th><th class="num">身高</th><th class="num">體重</th><th>顏色與體型</th></tr></thead><tbody id="tb"></tbody></table></div>
+<button id="more">再顯示 60 隻</button>
+</section>
+<p class="sub small" style="margin-top:20px">配對只在你的瀏覽器內計算，不會上傳個人資料。數值整理自公開的寶可夢資料庫（<a href="https://pokeapi.co/" target="_blank" rel="noopener noreferrer">資料來源</a>），插圖來自 <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener noreferrer">PokeAPI 圖庫</a>。數值採各寶可夢的預設型態。寶可夢的名稱與形象屬於其權利人，這是非官方的趣味網頁。</p>
+</main>
+<script src="data.js"></script>
+<script>
+const $=i=>document.getElementById(i),D=window.POKEMON||[];
+const TYPE=['','一般','格鬥','飛行','毒','地面','岩石','蟲','幽靈','鋼','火','水','草','電','超能力','冰','龍','惡','妖精'];
+// 自訂的屬性代表色
+const TC=['','#b5ab98','#d9693f','#8fb4ec','#ab62c4','#d1a45a','#a8956a','#9dba3a','#7566ad','#86a5b5','#f2803a','#4a9be8','#5fbb55','#f0c52e','#ee6f9a','#74d0d6','#5f6fdc','#6b6470','#f0a0cc'];
+const COLOR=['','黑','藍','棕','灰','綠','粉紅','紫','紅','白','黃'];
+const HEX=['','#222','#3d7edb','#8a5a35','#8b9296','#3f9b52','#ef9dbb','#8552b5','#d43c3c','#fff','#f1ca35'];
+const SHAPE=['','圓球形','細長蜿蜒','魚形','身體帶雙臂','團塊或底座形','直立帶尾巴','身體帶雙腿','四足','帶一對翅膀','多足或觸手','多個身體','人形直立','昆蟲翅膀','昆蟲外殼'];
+// 生活問題：[選項文字, 背後對應的屬性編號]
+const LIFE={
+  d:[['去海邊玩水',[11,15]],['爬山、親近大自然',[12,7,5,6]],['逛街、看展覽',[18,14]],['在家放鬆',[1,8]],['運動流汗',[2,3]],['找刺激、去遊樂園',[13,10,16]]],
+  k:[['大晴天',[10,12,5]],['下雨天',[11,7,13]],['涼爽有風',[3,16,18]],['冷冷的冬天',[15,9]]],
+  m:[['早睡早起',[1,3,10,12]],['夜貓子',[4,8,14,17]]]};
+const QN={d:'假日活動',k:'喜歡的天氣',m:'平常的作息'};
+const WT={d:10,k:8,m:6};
+// 做事風格，順序對應六項能力值
+const STYLE=['有耐心、堅持到底','全力以赴、直接行動','小心謹慎、穩穩來','先想清楚再動手','冷靜、不容易慌張','想到就做、速度快'];
+const opts=(el,first,list)=>{el.add(new Option(first,''));list.forEach(([v,t])=>el.add(new Option(t,v)))};
+const idx=a=>a.map((t,i)=>[i,t]).slice(1);
+opts($('c'),'不指定',idx(COLOR));for(const q in LIFE)opts($(q),'不指定',LIFE[q].map((o,i)=>[i,o[0]]));
+opts($('p'),'不指定',STYLE.map((t,i)=>[i,t]));opts($('ft'),'所有屬性',idx(TYPE));
+$('total').textContent=D.length.toLocaleString('en-US');
+const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e};
+const ty=(t,x='')=>{const e=el('span','tag ty',TYPE[t]+x);e.style.setProperty('--k',TC[t]);return e};
+const no=p=>'編號 '+String(p.id).padStart(4,'0');
+const link=(p,t)=>{const a=el('a','',t);a.href='https://wiki.52poke.com/zh-hant/'+encodeURIComponent(p.n);a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label','在神奇寶貝百科查看'+p.n+'的介紹（開新分頁）');return a};
+// 身高體重用對數差比較（差幾倍，而不是差幾公分）；沒選的項目不計分
+function score(p,u){
+  const dh=Math.log(p.h/u.h),dw=Math.log(p.w/u.w);
+  const parts=[['身高體重',60*Math.exp(-(dh*dh/.18+dw*dw/.32)),60]];
+  const add=(n,on,wt,v)=>{if(on!=='')parts.push([n,wt*v,wt])};
+  add('喜歡的顏色',u.c,12,p.c==u.c?1:0);
+  for(const q in LIFE)add(QN[q],u[q],WT[q],u[q]!==''&&LIFE[q][u[q]][1].some(t=>p.t.includes(t))?1:0);
+  if(u.p!=='')add('做事的風格',u.p,6,1-p.s6.filter(x=>x>p.s6[u.p]).length/5);
+  const sum=parts.reduce((a,x)=>a+x[1],0),max=parts.reduce((a,x)=>a+x[2],0);
+  return {v:sum/max,parts,sum,max};
+}
+let last=[],user;
+function bars(label,a,b,unit,name){
+  const m=Math.max(a,b),row=(n,v,c)=>{const i=el('i');i.style.width=v/m*100+'%';return el('div','bar '+c,el('span','',n),el('div','',i),el('b','',v+' '+unit))};
+  return el('div','grp',el('strong','',label),row('你',a,'me'),row(name,b,''));
+}
+function analysis(p,v,parts,sum,max){
+  const f=x=>x.toFixed(1),tb=el('table'),row=(a,b,c)=>el('tr','',el('td','',a),el('td','num',b),el('td','num',c));
+  tb.append(el('tr','',el('th','','項目'),el('th','num','得分'),el('th','num','滿分')),...parts.map(x=>row(x[0],f(x[1]),x[2])),row('總分',f(sum),max));
+  const H=(p.h/user.h).toFixed(3),W=(p.w/user.w).toFixed(3);
+  return el('div','an',el('h2','','分析公式'),tb,
+    el('p','fx','相似度＝總分 ÷ 滿分＝'+f(sum)+' ÷ '+max+'＝'+Math.round(v*100)+'%'),
+    el('p','fx','身高體重得分＝60 × e^−（ln(身高比)² ÷ 0.18＋ln(體重比)² ÷ 0.32）'),
+    el('p','sub','身高比 '+H+'，體重比 '+W+'（牠 ÷ 你）。越接近 1 越像，兩個都是 1 就拿滿 60 分。沒回答的問題不列入滿分。生活偏好符合就拿該項滿分。做事風格依對應能力值的排名計分，每低一名少 1.2 分，同分並列。這是趣味公式，沒有科學根據。'));
+}
+function art(p,cls='thumb'){
+  const img=el('img',cls);
+  img.alt=cls==='portrait'?p.n:'';
+  if(cls==='thumb')img.loading='lazy';
+  img.onerror=()=>img.remove();
+  img.src=(flat?'art/':'home/')+p.id+'.webp';
+  return img;
+}
+function entry(p){
+  const a=link(p,p.n);
+  a.prepend(art(p));
+  return a;
+}
+function show(k){
+  const {p,v,parts,sum,max}=last[k],box=$('res'),dot=el('span','dot');dot.style.background=HEX[p.c];
+  box.classList.add('on');box.style.setProperty('--tc',TC[p.t[0]]);
+  const why=[];
+  if(user.c!==''&&p.c==user.c)why.push('你喜歡'+COLOR[p.c]+'色，牠剛好是'+COLOR[p.c]+'色系');
+  for(const q in LIFE)if(user[q]!==''){const [n,ts]=LIFE[q][user[q]],t=p.t.find(t=>ts.includes(t));if(t)why.push('你選了「'+n+'」，和牠的'+TYPE[t]+'屬性很搭')}
+  if(user.p!==''&&p.s6[user.p]===Math.max(...p.s6))why.push('你們做事都「'+STYLE[user.p]+'」');
+  const pic=link(p,'官方圖鑑（英文）');
+  pic.href='https://www.pokemon.com/us/pokedex/'+p.id;
+  pic.setAttribute('aria-label',p.n+'官方圖鑑（英文，開新分頁）');
+  const refs=el('div','references',modeButton(),pic,link(p,'神奇寶貝百科'));
+  const rest=el('div');rest.id='rest';
+  last.forEach((r,i)=>{if(i===k)return;const b=el('button','',art(r.p),el('span','',r.p.n+'　'+r.p.h+' 公尺／'+r.p.w+' 公斤'),el('b','',Math.round(r.v*100)+'%'));b.type='button';b.onclick=()=>{show(i);box.scrollIntoView()};rest.append(b)});
+  box.replaceChildren(el('div','profile',el('div','',el('h2','',k?'也很像你':'你是'),el('div','name',p.n),el('div','sub',no(p)+'　'+p.g),
+    el('div','score','相似度 '+Math.round(v*100)+'%')),art(p,'portrait')),
+    el('div','',...p.t.map(t=>ty(t,'屬性')),el('span','tag',dot,COLOR[p.c]+'色'),el('span','tag',SHAPE[p.s]),...(p.r?[el('span','tag',p.r===2?'幻之寶可夢':'傳說的寶可夢')]:[])),
+    bars('身高',+(user.h*100).toFixed(1),+(p.h*100).toFixed(1),'公分',p.n),bars('體重',user.w,p.w,'公斤',p.n),
+    el('p','',why.length?''+why.join('；')+'。':'這次主要依照身高和體重配對。'),
+    refs,analysis(p,v,parts,sum,max),el('h2','','其他相似的寶可夢'),rest);
+}
+$('f').onsubmit=e=>{
+  e.preventDefault();const h=+$('h').value,w=+$('w').value;
+  const bad=!(h>=30&&h<=272)?['h','身高請填 30 到 272 公分。']:!(w>=2&&w<=650)?['w','體重請填 2 到 650 公斤。']:null;
+  $('err').textContent=bad?bad[1]:'';if(bad){$(bad[0]).focus();return}
+  user={h:h/100,w,c:$('c').value,d:$('d').value,k:$('k').value,m:$('m').value,p:$('p').value};
+  last=D.map(p=>({p,...score(p,user)})).sort((a,b)=>b.v-a.v||a.p.id-b.p.id).slice(0,6);
+  show(0);if(innerWidth<=800)$('res').scrollIntoView();
+};
+let lim=60,flat=false;
+const blank=$('res').innerHTML;
+function modeButton(){
+  const b=el('button','mode',flat?'切換立體版':'切換插畫版');
+  b.type='button';
+  b.onclick=()=>{flat=!flat;document.querySelectorAll('.portrait,.thumb').forEach(img=>img.src=img.src.replace(flat?'/home/':'/art/',flat?'/art/':'/home/'));document.querySelectorAll('.mode').forEach(x=>x.textContent=flat?'切換立體版':'切換插畫版')};
+  return b;
+}
+$('catalog').querySelector('h2').append(modeButton());
+$('f').onreset=()=>{last=[];$('err').textContent='';$('res').classList.remove('on');$('res').innerHTML=blank};
+for(const id of ['quiz','dex'])$(id).onclick=()=>{
+  const isDex=id==='dex';
+  $('catalog').hidden=!isDex;
+  document.querySelector('.cols').hidden=isDex;
+  document.querySelector('header').hidden=isDex;
+  for(const key of ['quiz','dex'])$(key).setAttribute('aria-pressed',key===id);
+  window.scrollTo(0,0);
+};
+$('night').onclick=()=>{
+ const root=document.documentElement;
+ root.dataset.theme=(root.dataset.theme|| (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'?'light':'dark';
+ $('night').innerHTML=root.dataset.theme==='dark'?'☀':'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/></svg>';
+};
+function list(){
+  const q=$('q').value.trim().toLowerCase(),t=$('ft').value,o=$('so').value;
+  const L=D.filter(p=>(!t||p.t.includes(+t))&&(!q||p.n.includes(q)||(/^\d+$/.test(q)&&p.id===+q)));
+  if(o!=='id')L.sort((a,b)=>(a[o[0]]-b[o[0]])*(o[1]==='d'?-1:1)||a.id-b.id);
+  $('cnt').textContent=L.length?'符合 '+L.length+' 隻，顯示 '+Math.min(lim,L.length)+' 隻':'找不到符合的寶可夢，換個關鍵字試試。';
+  $('tb').replaceChildren(...L.slice(0,lim).flatMap(p=>{const d=el('span','dot');d.style.background=HEX[p.c];const info=el('td','',...p.t.map(t=>ty(t)),COLOR[p.c]+'色，'+SHAPE[p.s]);info.colSpan=4;return [el('tr','',el('td','',String(p.id).padStart(4,'0')),el('td','',entry(p)),el('td','',...p.t.map(t=>ty(t))),el('td','num',p.h+' 公尺'),el('td','num',p.w+' 公斤'),el('td','',el('span','tag',d,COLOR[p.c]+'色，'+SHAPE[p.s]))),el('tr','mobile-info',info)]}));
+  $('more').hidden=lim>=L.length;
+}
+['q','ft','so'].forEach(i=>$(i).oninput=()=>{lim=60;list()});$('more').onclick=()=>{lim+=60;list()};list();
+</script>
+
+</body></html>
+
+
+
