@@ -1,4 +1,4 @@
-const CACHE='pm-shell-22-1',ART='pm-art-10';
+const CACHE='pm-shell-23-1',ART='pm-art-10';
 const shell=['./','index.html','theme.css','finish.css','plus.css','icon.svg','manifest.webmanifest','app-192.png','app-512.png','home/7.webp','home/25.webp','home/133.webp',...['extra','opening','mega','features','vision','person','share','data','collection','match-plus','scene','qr','install'].map(x=>x+'.js')];
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(shell.map(f=>new Request(new URL(f,self.registration.scope),{cache:'reload'})));await self.skipWaiting()})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('pm-')&&k!==CACHE&&k!==ART)await caches.delete(k);await self.clients.claim()})()));

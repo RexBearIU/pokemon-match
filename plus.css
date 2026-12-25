@@ -22,7 +22,7 @@ summary{font-weight:800;cursor:pointer;color:var(--ink)}
 @keyframes drift{from{translate:0 20px;opacity:.15}to{translate:9px -28px;opacity:.78}}
 @keyframes pulse{0%,100%{opacity:.22}30%,65%{opacity:1}}
 .resultBar,.dialogTop,.shareHead,.checks,.chooser,.partners,.logEntry{display:flex;align-items:center;gap:10px}
-.resultBar button,.dialogTop button,.chooser button,.shareHead button,#install{border:0;min-height:38px;background:var(--field);color:var(--ac);padding:7px 12px;font-weight:700;font-size:14px}
+.resultBar button,.dialogTop button,.chooser button,.shareHead button{border:0;min-height:38px;background:var(--field);color:var(--ac);padding:7px 12px;font-weight:700;font-size:14px}
 .resultBar .fav,.dialogTop .fav,.tile .fav{font-size:24px;line-height:1;padding:6px 9px;min-height:36px;color:var(--sub)}
 .fav[aria-pressed=true]:is(button){color:#eb9900;background:#fff1bd}
 .resultBar .fav{margin-right:auto}
@@ -85,7 +85,7 @@ summary{font-weight:800;cursor:pointer;color:var(--ink)}
 .logEntry{text-align:left;font-weight:800;font-size:15px;border-width:1px}
 .logEntry b{margin-left:auto;white-space:nowrap;color:var(--ac)}
 .empty{grid-column:1/-1;color:var(--sub)}
-#install{border:1px solid var(--line)}
+
 @media(max-width:900px){
 nav .wrap{gap:4px}nav button{padding-inline:9px}
 #shelf{margin-top:70px}
@@ -283,3 +283,7 @@ body:has(.shareDialog[open]){overflow:hidden}
 }
 #f .identity.dropActive{outline:2px dashed var(--ac);outline-offset:-2px;border-radius:18px;background:color-mix(in srgb,var(--ac) 12%,var(--card))}
 .dropActive .dropHint{display:block;color:var(--ac);font-weight:700}
+
+#homeLink{display:inline-flex;align-items:center;gap:inherit;color:inherit;text-decoration:none;border-radius:10px;min-height:40px}
+#homeLink:hover{color:var(--ac)}
+#homeLink:focus-visible{outline:3px solid var(--ac);outline-offset:3px}

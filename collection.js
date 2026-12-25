@@ -85,6 +85,13 @@ function goPage(id){
  window.scrollTo(0,0);
 }
 function setupBook(){
+ $('homeLink').onclick=e=>{
+   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+   e.preventDefault();
+   goPage('quiz');
+   if($('res').classList.contains('on'))setEditing(true);
+   window.scrollTo(0,0);
+ };
  for(const id of ['quiz','dex','journal'])$(id).onclick=()=>goPage(id);
  $('clearLog').onclick=()=>{if(confirm('要清除本機所有配對紀錄嗎？收藏會保留。')){records=[];persist();renderShelf()}};
  $('drawer').onclick=e=>{if(e.target===$('drawer')&&e.clientX<$('drawer').getBoundingClientRect().left)$('drawer').close()};
