@@ -128,3 +128,39 @@ html[data-theme=dark] body:before{opacity:.19}
 #res .bond.card{border:none;box-shadow:none}
 main>p.sub.small,main>.sourceInfo{color:var(--ink);font-size:14px}
 #res .profile .artMode button:focus-visible,.artMode button:focus-visible{outline:2px solid var(--ac)}
+/* Static silhouette preview, independent of the result and reveal canvas. */
+.cols:not(.guessing) #mystery,.cols.guessing #res,.cols.guessing .extra{display:none!important}
+#mystery{align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;position:relative;isolation:isolate;min-height:390px;background:radial-gradient(ellipse at 50% 40%,#ddfbff 0,#83dbf9 38%,#369cde 76%,#2371bf 100%);color:#102952}
+#mystery:before,#mystery:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+#mystery:before{background:repeating-conic-gradient(from -4deg at 50% 41%,#fff3 0 8deg,transparent 8deg 20deg);mask-image:linear-gradient(black 60%,transparent 86%)}
+#mystery:after{background:radial-gradient(#fff6 1px,transparent 1.5px) 0 0/9px 9px;mask-image:radial-gradient(ellipse at center,transparent 32%,black)}
+#mystery h2{font-size:clamp(25px,2.65vw,38px);margin:16px 0 8px;color:white;text-shadow:0 2px 2px #174f91;justify-content:center;letter-spacing:.03em}
+#mystery p{font-size:15px;margin:0;line-height:1.6;background:#083963b8;padding:6px 15px;color:white;border-radius:20px}
+.shadows{display:flex;align-items:center;justify-content:center;width:100%;gap:3%}
+.mysteryItem{width:min(78%,310px);min-width:0}
+.twoShadows .mysteryItem{width:46%}
+.shadowFrame{position:relative;aspect-ratio:1;display:grid;place-items:center}
+.shadowFrame:before{position:absolute;content:"";width:86%;height:86%;border:2px solid #fff9;border-radius:50%;box-shadow:0 0 0 12px #ffffff27,inset 0 0 42px #fffd;background:#fff5}
+.mysteryArt{width:96%;height:96%;object-fit:contain;position:absolute;filter:brightness(0) drop-shadow(0 3px 0 #fff) drop-shadow(0 10px 14px #02346b44)}
+.mysteryMark{position:absolute;right:0;top:0;transform:rotate(12deg);color:#ffe044;font:1000 clamp(66px,7vw,100px)/1 Arial;-webkit-text-stroke:6px #143475;paint-order:stroke fill;text-shadow:0 5px #143475}
+.twoShadows .mysteryMark{font-size:54px}
+.mysteryItem small{display:block;font-size:14px;font-weight:800;margin:8px auto 0}
+@media(min-width:901px){
+ .cols.guessing .outcomeColumn{align-self:stretch}
+ .cols.guessing #mystery{position:sticky;top:18px;height:min(100%,max(455px,70vh));max-height:690px}
+ .cols.guessing:has(#res.on) #mystery{height:100%;min-height:465px}
+}
+@media(max-width:900px){
+ #f #mystery{min-height:0;display:grid;grid-template-columns:34% 1fr;column-gap:12px;padding:12px 16px;border-radius:14px;margin:0 0 8px;background:radial-gradient(circle at 17% 46%,#c7faff,#49a8df 36%,#125eaa)}
+ #mystery:before{background:repeating-conic-gradient(from -4deg at 17% 46%,#fff2 0 8deg,transparent 8deg 20deg)}
+ .shadows{grid-row:1/3}
+ .mysteryItem{width:min(100%,125px)}
+ .mysteryMark,#mystery .twoShadows .mysteryMark{font-size:32px;-webkit-text-stroke:3px #143475;text-shadow:0 3px #143475}
+ #mystery h2{font-size:20px;margin:0 0 4px;align-self:end}
+ #mystery p{font-size:14px;padding:0;background:none;align-self:start;text-wrap:balance}
+ #f #mystery:has(.twoShadows){grid-template-columns:1fr;background:radial-gradient(ellipse at 50% 24%,#d4faff,#65c9f3 50%,#216fb1 100%)}
+ #mystery:has(.twoShadows) .shadows{grid-row:1}
+ #mystery .twoShadows .mysteryItem{max-width:135px}
+ #mystery:has(.twoShadows) h2{margin-top:8px}
+ #mystery:has(.twoShadows) p{background:#093567aa;padding:3px 8px}
+}

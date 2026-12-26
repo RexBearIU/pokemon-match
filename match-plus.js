@@ -5,11 +5,67 @@ function answers(prefix=''){
  for(const key of ['c','p',...Object.keys(LIFE)])u[key]=value(key);
  return u;
 }
-function emptyCopy(){
- const box=$('res');
- if(box.classList.contains('on')||opening)return;
- box.querySelector('h3').textContent=paired?'你們有多合拍？':'誰會是你的分身？';
- box.querySelector('p').textContent=paired?'填寫兩人的身高和體重，看看彼此的契合度。':'輸入身高和體重，揭曉答案。';
+// The preview is a draft. It never records a match or changes an existing ranking.
+let guessTimer,rolls=[],guessEpoch=0;
+const compactGuess=matchMedia('(max-width:900px)');
+function positionGuess(){
+ const panel=$('mystery');
+ if(compactGuess.matches)$('err').before(panel);
+ else $('res').before(panel);
+}
+function draft(prefix){
+ const u=answers(prefix),index=prefix?1:0;
+ u.photo=(index?partnerIdentity:identity).features;
+ if($('tone').value==='lucky')u.roll=rolls[index]??=(Math.random()<1/16?'shiny':'normal');
+ return u;
+}
+function updateGuess(){
+ if(opening||!$('mystery'))return;
+ const panel=$('mystery'),epoch=++guessEpoch;
+ const profiles=paired?[draft(''),draft('b')]:[draft('')];
+ const grid=panel.querySelector('.shadows');
+ grid.classList.toggle('twoShadows',paired);
+ const items=profiles.map((u,i)=>{
+   const complete=u.h>=.3&&u.h<=2.72&&u.w>=2&&u.w<=650;
+   const busy=(i?partnerIdentity:identity).busy;
+   const match=complete&&!busy?matchForms(u)[0].p:null;
+   const frame=el('div','shadowFrame');
+   const img=art(match||D[i?132:24],'mysteryArt');
+   img.alt='';img.draggable=false;
+   img.onerror=()=>{if(epoch===guessEpoch)img.remove()};
+   frame.append(img,el('span','mysteryMark','?'));
+   const item=el('div','mysteryItem',frame);
+   const status=busy?'分析中':match?'待揭曉':'示意剪影';
+   if(paired)item.append(el('small','',(i?'第二位':'第一位')+' · '+status));
+   return item;
+ });
+ grid.replaceChildren(...items);
+ const ready=profiles.every(u=>u.h>=.3&&u.h<=2.72&&u.w>=2&&u.w<=650);
+ panel.querySelector('h2').textContent=paired?'猜猜我們是誰？':'猜猜我是誰？';
+ panel.querySelector('p').textContent=photosBusy()?'正在分析照片…':ready?(paired?'按「看看契合度」揭曉你們的夥伴。':'按「開始配對」揭曉答案。'):'填好身高和體重，看看你的專屬剪影。';
+}
+function previewDraft(changed=true){
+ if(!$('mystery'))return;
+ if(changed&&last.length){
+   stopOpening();last=[];rankings=[];duo=second=null;clearResult();
+   setEditing(false);
+ }
+ const cols=$('f').closest('.cols');
+ cols.classList.add('guessing');
+ clearTimeout(guessTimer);
+ guessTimer=setTimeout(updateGuess,110);
+}
+function hideGuess(){
+ clearTimeout(guessTimer);
+ $('f').closest('.cols').classList.remove('guessing');
+}
+function setupGuess(){
+ positionGuess();compactGuess.addEventListener('change',positionGuess);
+ $('f').addEventListener('input',e=>{
+   if(!['photo','bphoto','showPhoto','bshowPhoto'].includes(e.target.id))previewDraft();
+ });
+ $('f').addEventListener('reset',()=>{rolls=[];previewDraft(false)});
+ updateGuess();
 }
 function setupDuo(){
  for(const key of ['c','d','k','m','p','social','habit']){
@@ -26,7 +82,7 @@ function setupDuo(){
    $('partner').open=paired;$('secondPrefs').hidden=!paired; $('prefTitle').textContent=paired?'第一位的生活與性格':'生活與性格';
    updateBusy();
    if(last.length){stopOpening();last=[];second=duo=null;clearResult()}
-   emptyCopy();
+   previewDraft(false);
  };
 }
 function bond(a,b){
@@ -160,7 +216,7 @@ function configureLayout(){
  advanced.append(title,life,other);
  $('partner').after(advanced);
  $('h').closest('.two').before(document.querySelector('.personal'));
- setupDuo();
+ setupDuo();setupGuess();
  $('f').addEventListener('reset',()=>{duo=second=null;$('solo').click();advanced.open=false;sharePrefs={ratio:'1080',shareIG:true,shareHeight:false,shareWeight:false}});
  $('tone').add(new Option('隨機邂逅','lucky'));
  function toneCopy(){
@@ -171,7 +227,7 @@ function configureLayout(){
    note.parentElement.hidden=!note.textContent;
  }
  for(const id of ['tone','evolution'])$(id).addEventListener('change',toneCopy);
- $('f').addEventListener('reset',()=>setTimeout(()=>{toneCopy();emptyCopy()},0));
+ $('f').addEventListener('reset',()=>setTimeout(()=>{toneCopy();updateGuess()},0));
  toneCopy();
 }
 

@@ -50,7 +50,7 @@ function setupIdentity(identity,prefix){
    if(valid)link.href='https://www.instagram.com/'+match[1]+'/';
    else link.removeAttribute('href');
  }
- let timer,cutout=null,phase='',loading=false;
+ let cutout=null,phase='',loading=false;
  const preview=$('sample'),only=$('personOnly');
  const context=preview.getContext('2d');
  function busy(){
@@ -69,7 +69,7 @@ function setupIdentity(identity,prefix){
  }
  let geometry;
  only.onchange=syncPhoto;
- document.getElementById('f').addEventListener('submit',()=>clearTimeout(timer),true);
+
  function syncPhoto(){
    $('options').hidden=!identity.avatar;
    busy();
@@ -83,12 +83,7 @@ function setupIdentity(identity,prefix){
    const note=phase==='pending'?'正在分析髮色和服裝…':phase==='failed'?'人物分割無法使用。':cutout?'裁切範圍內沒有人物。':'未能確認人物，請換一張清晰的單人照。';
    $('palette').textContent=data?'採樣色調 · '+palette(data)+'（占 60%）':!active?'':note+(phase==='pending'?'':'照片暫不計分。取消「優先分析中央人物」即可改用整張裁切照。');
    if(data&&only.checked&&cutout)$('palette').textContent=regions(cutout,geometry,data,preview)+' · 照片占 60%';
-   clearTimeout(timer);
-   if(last.length&&(!prefix||paired))timer=setTimeout(()=>{
-     if(!last.length||(prefix&&!paired))return;
-     if(document.querySelector('.shareDialog[open]'))return;
-     rankMatches();
-   },120);
+   if(!prefix||paired)previewDraft();
  }
  $('usePhoto').onchange=syncPhoto;
  function render(){
