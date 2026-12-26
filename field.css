@@ -164,3 +164,19 @@ main>p.sub.small,main>.sourceInfo{color:var(--ink);font-size:14px}
  #mystery:has(.twoShadows) h2{margin-top:8px}
  #mystery:has(.twoShadows) p{background:#093567aa;padding:3px 8px}
 }
+
+/* Light builds beneath the existing reveal surface. */
+.openingStage{isolation:isolate}
+.openingStage::before{
+ content:"";position:absolute;inset:-25% -45%;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse at 42% 44%,var(--reveal-light),transparent 58%),
+            radial-gradient(ellipse at 66% 60%,var(--reveal-edge),transparent 55%);
+ mask-image:radial-gradient(ellipse closest-side,#000 30%,transparent);
+ animation:revealLight var(--reveal-time) ease-in-out both;
+}
+@keyframes revealLight{
+ 0%,15%{opacity:0;filter:saturate(0)}
+ 48%{opacity:.4;filter:saturate(.55)}
+ 90%,100%{opacity:.92;filter:saturate(1.4)}
+}
+@media(prefers-reduced-motion:reduce){.openingStage::before{animation:none}}

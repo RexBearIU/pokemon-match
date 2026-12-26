@@ -26,6 +26,9 @@ function startOpening(){
  const winner=last[0].p;
  const mega=winner.kind==='mega',shiny=!!winner.shiny;
  const duration=mega||shiny||winner.r?2.18:1.85;
+ stage.style.setProperty('--reveal-time',duration+'s');
+ stage.style.setProperty('--reveal-light',TC[winner.t[0]]);
+ stage.style.setProperty('--reveal-edge',duo?TC[duo.p.t[0]]:TC[winner.t[1]]||'#55caff');
  const title=box.querySelector('h3');
  title.textContent='配對揭曉中…';
  const skip=el('button','skipOpen','跳過動畫');

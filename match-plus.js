@@ -7,6 +7,16 @@ function answers(prefix=''){
 }
 // The preview is a draft. It never records a match or changes an existing ranking.
 let guessTimer,rolls=[],guessEpoch=0;
+let examples=[];
+function shuffleExamples(){
+ // Keep a pair stable during editing, and avoid the prior pair on refresh.
+ let previous=examples.map(p=>p.id);
+ if(!previous.length)try{previous=(sessionStorage.getItem('pm-examples')||'').split(',').map(Number)}catch{}
+ const pool=D.filter(p=>!previous.includes(p.id));
+ const pick=()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0];
+ examples=[pick(),pick()];
+ try{sessionStorage.setItem('pm-examples',examples.map(p=>p.id).join(','))}catch{}
+}
 const compactGuess=matchMedia('(max-width:900px)');
 function positionGuess(){
  const panel=$('mystery');
@@ -30,7 +40,7 @@ function updateGuess(){
    const busy=(i?partnerIdentity:identity).busy;
    const match=complete&&!busy?matchForms(u)[0].p:null;
    const frame=el('div','shadowFrame');
-   const img=art(match||D[i?132:24],'mysteryArt');
+   const img=art(match||examples[i],'mysteryArt');
    img.alt='';img.draggable=false;
    img.onerror=()=>{if(epoch===guessEpoch)img.remove()};
    frame.append(img,el('span','mysteryMark','?'));
@@ -60,11 +70,11 @@ function hideGuess(){
  $('f').closest('.cols').classList.remove('guessing');
 }
 function setupGuess(){
- positionGuess();compactGuess.addEventListener('change',positionGuess);
+ shuffleExamples();positionGuess();compactGuess.addEventListener('change',positionGuess);
  $('f').addEventListener('input',e=>{
    if(!['photo','bphoto','showPhoto','bshowPhoto'].includes(e.target.id))previewDraft();
  });
- $('f').addEventListener('reset',()=>{rolls=[];previewDraft(false)});
+ $('f').addEventListener('reset',()=>{rolls=[];shuffleExamples();previewDraft(false)});
  updateGuess();
 }
 function setupDuo(){
