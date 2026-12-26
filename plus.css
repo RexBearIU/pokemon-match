@@ -11,16 +11,13 @@ summary{font-weight:800;cursor:pointer;color:var(--ink)}
 #f #partner{padding:14px;border-radius:16px;background:var(--field)}
 #res.on .profile{overflow:hidden;isolation:isolate;background:radial-gradient(circle at 75% 54%,color-mix(in srgb,var(--light) 53%,var(--card)),transparent 51%),linear-gradient(112deg,var(--card),color-mix(in srgb,var(--tc) 61%,var(--card)))}
 .motif{position:absolute;inset:0;pointer-events:none;z-index:-1;color:var(--tc)}
-.motif i{position:absolute;font-style:normal;animation:drift 5s infinite ease-in-out alternate;opacity:.54}
-.element10 i{border-radius:100% 0 100% 100%;width:.48em;height:.8em;transform:rotate(35deg);background:linear-gradient(#ff4544,#ffdf47);color:transparent;animation-duration:1.8s}
+.motif i{position:absolute;font-style:normal;opacity:.54}
+.element10 i{border-radius:100% 0 100% 100%;width:.48em;height:.8em;transform:rotate(35deg);background:linear-gradient(#ff4544,#ffdf47);color:transparent}
 .element11 i{border-radius:50%;border:2px solid #fff;background:#88e9ff80;width:.82em;height:.82em;color:transparent}
-.element13 i{font-weight:900;text-shadow:0 0 4px #ff9b00;color:#ffee52;animation:pulse 1.6s infinite}
+.element13 i{font-weight:900;text-shadow:0 0 4px #ff9b00;color:#ffee52}
 .foil{isolation:isolate;position:relative;overflow:hidden}
-.foil:before,.profile:before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 39%,#fff7 48%,transparent 56%);background-size:240% 100%;background-position:var(--shine,50%) center;pointer-events:none;z-index:-1}
-.foil:before{background-image:linear-gradient(115deg,transparent 25%,#5afcf063 37%,#fe9cf788 44%,#ffff9990 50%,#a1f4ff99 58%,transparent 72%);animation:foil 6s infinite alternate}
-@keyframes foil{from{background-position:10%}to{background-position:90%}}
-@keyframes drift{from{translate:0 20px;opacity:.15}to{translate:9px -28px;opacity:.78}}
-@keyframes pulse{0%,100%{opacity:.22}30%,65%{opacity:1}}
+.foil:before,.profile:before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 39%,#fff7 48%,transparent 56%);background-size:240% 100%;background-position:50% center;pointer-events:none;z-index:-1}
+.foil:before{background-image:linear-gradient(115deg,transparent 25%,#5afcf063 37%,#fe9cf788 44%,#ffff9990 50%,#a1f4ff99 58%,transparent 72%)}
 .resultBar,.dialogTop,.shareHead,.checks,.chooser,.partners,.logEntry{display:flex;align-items:center;gap:10px}
 .resultBar button,.dialogTop button,.chooser button,.shareHead button{border:0;min-height:38px;background:var(--field);color:var(--ac);padding:7px 12px;font-weight:700;font-size:14px}
 .resultBar .fav,.dialogTop .fav,.tile .fav{font-size:24px;line-height:1;padding:6px 9px;min-height:36px;color:var(--sub)}
@@ -120,7 +117,7 @@ header .wrap{padding-top:15px}
  .checks{column-gap:14px}
 }
 #res .profile.foil:before,.tile.foil:before{z-index:0}
-.profile .motif{z-index:0;transition:transform .24s ease}
+.profile .motif{z-index:0;}
 .profile>div:first-child,.profile .portrait,.tileBody{position:relative;z-index:1}
 .tile .fav{z-index:2}
 #f #partner[hidden]{display:none}
@@ -287,3 +284,6 @@ body:has(.shareDialog[open]){overflow:hidden}
 #homeLink{display:inline-flex;align-items:center;gap:inherit;color:inherit;text-decoration:none;border-radius:10px;min-height:40px}
 #homeLink:hover{color:var(--ac)}
 #homeLink:focus-visible{outline:3px solid var(--ac);outline-offset:3px}
+
+/* The original WebGL highlight baked once at double display resolution. */
+.profile .motif:before{content:"";position:absolute;right:8%;top:50%;transform:translateY(-50%);width:min(32%,140px);aspect-ratio:1;background:url(light.png) center/contain no-repeat}

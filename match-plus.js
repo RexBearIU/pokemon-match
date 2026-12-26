@@ -73,7 +73,7 @@ function hideGuess(){
 function setupGuess(){
  shuffleExamples();positionGuess();compactGuess.addEventListener('change',positionGuess);
  $('f').addEventListener('input',e=>{
-   if(!['photo','bphoto','showPhoto','bshowPhoto'].includes(e.target.id))previewDraft();
+   if(!['photo','bphoto','showPhoto','bshowPhoto','zoom','bzoom'].includes(e.target.id))previewDraft();
  });
  $('f').addEventListener('reset',()=>{rolls=[];shuffleExamples();previewDraft(false)});
  updateGuess();
@@ -138,7 +138,7 @@ function setupDuo(){
  }
  for(const id of ['solo','together'])$(id).onclick=()=>{
    pasteTarget='';document.querySelectorAll('.pasteHere').forEach(e=>e.classList.remove('pasteHere'));
-   paired=id==='together';$('partner').hidden=!paired;
+   paired=id==='together';updateBanner(paired);$('partner').hidden=!paired;
    $('solo').setAttribute('aria-pressed',!paired);$('together').setAttribute('aria-pressed',paired);
    $('submitLabel').textContent=paired?'看看契合度':'開始配對';
    $('firstTitle').textContent=paired?'第一位訓練家':'訓練家資料';
@@ -228,20 +228,12 @@ function enhanceResult(p,k,user,first,math){
  layer.setAttribute('aria-hidden','true');
  for(let i=0;i<11;i++){
    const dot=el('i','',glyph);
-   dot.style.cssText='left:'+(i*31%99)+'%;top:'+(i*47%91)+'%;font-size:'+(12+i%4*7)+'px;animation-delay:-'+i*.47+'s';
+   dot.style.cssText='left:'+(i*31%99)+'%;top:'+(i*47%91)+'%;font-size:'+(12+i%4*7)+'px';
    layer.append(dot);
  }
  profile.append(layer);
  profile.classList.toggle('foil',!!p.shiny);
  profile.style.setProperty('--light',TC[p.t[1]||((id+5)%18+1)]);
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- profile.onpointermove=e=>{
-   if(reduced.matches||e.pointerType==='touch')return;
-   const r=profile.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
-   layer.style.transform='perspective(900px) rotateY('+(x-.5)*9+'deg) rotateX('+(y-.5)*-9+'deg)';
-   profile.style.setProperty('--shine',x*100+'%');
- };
- profile.onpointerleave=()=>{layer.style.transform='';profile.style.removeProperty('--shine')};
  const retry=button('重新測驗',()=>{
    $('reset').click();$('f').scrollIntoView();$('h').focus({preventScroll:true});
  },'retryMatch');

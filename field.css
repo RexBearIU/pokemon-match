@@ -175,9 +175,9 @@ main>p.sub.small,main>.sourceInfo{color:var(--ink);font-size:14px}
  animation:revealLight var(--reveal-time) ease-in-out both;
 }
 @keyframes revealLight{
- 0%,15%{opacity:0;filter:saturate(0)}
- 48%{opacity:.4;filter:saturate(.55)}
- 90%,100%{opacity:.92;filter:saturate(1.4)}
+ 0%,15%{opacity:0}
+ 48%{opacity:.4}
+ 90%,100%{opacity:.92}
 }
 @media(prefers-reduced-motion:reduce){.openingStage::before{animation:none}}
 #partnerFields[hidden],#partnerPicker[hidden],#partnerPicker [hidden]{display:none}

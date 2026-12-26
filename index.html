@@ -108,12 +108,12 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 .scroll th:nth-child(2){text-align:center}
 }
 </style><link rel="stylesheet" href="theme.css">
-<link rel="stylesheet" href="finish.css"><script defer src="scene.js"></script><link rel="stylesheet" href="plus.css?v=23"><link rel="stylesheet" href="field.css?v=28"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1460c9"><link rel="apple-touch-icon" href="app-180.png"></head>
+<link rel="stylesheet" href="finish.css?v=29"><link rel="stylesheet" href="plus.css?v=29"><link rel="stylesheet" href="field.css?v=29"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1460c9"><link rel="apple-touch-icon" href="app-180.png"></head>
 <body>
 <nav><div class="wrap"><strong><a id="homeLink" href="./" aria-label="寶可夢配對，回首頁"><span class="ball" aria-hidden="true"><i></i></span>寶可夢配對</a></strong>
 <button id="quiz" aria-pressed="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3Q12 11 20 12Q12 13 11 21Q10 13 2 12Q10 11 11 3ZM19 2v5m-2.5-2.5h5"/></svg>配對測驗</button><button id="dex" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M7 3v18M11 8h5M11 12h3"/></svg>全國圖鑑</button>
 <button id="journal" aria-pressed="false">我的收藏</button><button id="night" aria-label="切換深淺色"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/></svg></button></div></nav>
-<header><div class="wrap">
+<header><div class="landscape" aria-hidden="true"></div><div class="wrap">
 <div class="intro"><h1>我是哪一隻<span>寶可夢？</span></h1>
 <p><b id="total"></b> 種寶可夢，誰最像你？</p></div>
 <div class="trio" aria-hidden="true"><i>✦</i><i>✦</i><i>✦</i><img src="home/7.webp" alt=""><img src="home/25.webp" alt=""><img src="home/133.webp" alt=""></div>
@@ -183,7 +183,7 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 </section>
 <p class="sub small" style="margin-top:20px">照片只在本機分析。只有你選擇保存的收藏大頭貼會留在此瀏覽器。這是非官方趣味測驗，寶可夢名稱與形象屬於各權利人。</p><details class="sourceInfo small sub"><summary>資料與圖片來源</summary><p>數值取自 <a href="https://pokeapi.co/" target="_blank" rel="noopener noreferrer">PokeAPI</a>，圖片來自 <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener noreferrer">PokeAPI 圖庫</a>。異色和特殊型態的代表色由圖片估算。部分型態僅有一種畫風。</p></details>
 </main>
-<script src="qr.js"></script><script src="extra.js"></script><script src="opening.js?v=27"></script><script src="mega.js"></script><script src="features.js?v=24"></script><script src="vision.js?v=24"></script><script src="person.js?v=24"></script><script src="share.js?v=28"></script><script src="data.js"></script>
+<script src="qr.js"></script><script src="extra.js"></script><script src="opening.js?v=29"></script><script src="mega.js"></script><script src="features.js?v=24"></script><script src="vision.js?v=24"></script><script src="person.js?v=24"></script><script src="share.js?v=29"></script><script src="data.js"></script>
 <script>
 const $=i=>document.getElementById(i),D=window.POKEMON||[];
 const TYPE=['','一般','格鬥','飛行','毒','地面','岩石','蟲','幽靈','鋼','火','水','草','電','超能力','冰','龍','惡','妖精'];
@@ -499,4 +499,4 @@ function list(){
 ['q','ft','so','dexForm','dexTone'].forEach(i=>$(i).oninput=()=>{lim=60;list()});$('more').onclick=()=>{lim+=60;list()};
 </script>
 
-<script src="collection.js?v=24"></script><script src="match-plus.js?v=28"></script><script src="install.js?v=23"></script><script>configureLayout();$('catalog').querySelector('h2').append(modeButton())</script></body></html>
+<script src="scene.js?v=29"></script><script src="collection.js?v=24"></script><script src="match-plus.js?v=29"></script><script src="install.js?v=23"></script><script>configureLayout();$('catalog').querySelector('h2').append(modeButton())</script></body></html>

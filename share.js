@@ -68,7 +68,18 @@ function setupIdentity(identity,prefix){
    if(only.checked&&$('usePhoto').checked)render();
    else busy();
  }
- let geometry;
+ let geometry,cropFrame=0,cropTimer=0;
+ // Limit image drawing to the display refresh rate. Read pixels only at rest.
+ function queueCrop(){
+   if(!source)return;
+   if(!cropFrame)cropFrame=requestAnimationFrame(()=>{cropFrame=0;drawCrop()});
+   clearTimeout(cropTimer);
+   cropTimer=setTimeout(commitCrop,130);
+ }
+ function commitCrop(){
+   if(cropTimer||cropFrame)render();
+ }
+ $('f').addEventListener('submit',commitCrop,true);
  only.onchange=syncPhoto;
 
  function syncPhoto(){
@@ -88,6 +99,7 @@ function setupIdentity(identity,prefix){
  }
  $('usePhoto').onchange=syncPhoto;
  function render(){
+   cancelAnimationFrame(cropFrame);clearTimeout(cropTimer);cropFrame=cropTimer=0;
    const ctx=thumb.getContext('2d');
    ctx.clearRect(0,0,320,320);
    identity.original=source;thumb.hidden=!source;$('placeholder').toggleAttribute('hidden',!!source);
@@ -96,13 +108,18 @@ function setupIdentity(identity,prefix){
    upload.setAttribute('aria-label',upload.textContent);
    box.classList.toggle('vacant',!source);
    if(!source){identity.avatar=null;syncPhoto();return}
+   drawCrop();
+   identity.avatar=describePhoto(thumb,true)?thumb:null;syncPhoto();
+ }
+ function drawCrop(){
+   const ctx=thumb.getContext('2d');
+   ctx.clearRect(0,0,320,320);
    const factor=320/Math.min(source.width,source.height)*Number(zoom.value);
    const w=source.width*factor,h=source.height*factor;
    const limit=(d,n)=>Math.max(-d,Math.min(d,n));
    x=limit((w-320)/2,x);y=limit((h-320)/2,y);
    
    geometry=[(320-w)/2+x,(320-h)/2+y,w,h];ctx.drawImage(source,...geometry);
-   identity.avatar=describePhoto(thumb,true)?thumb:null;syncPhoto();
  }
  function clear(){
    ++version;loading=false;cutout=null;phase='';source=null;picker.value='';message.textContent='';zoom.value=1;x=y=0;render();
@@ -111,13 +128,13 @@ function setupIdentity(identity,prefix){
  field.onblur=()=>{if(identity.handle)field.value=identity.handle};
  $('upload').onclick=()=>picker.click();
  $('remove').onclick=clear;
- zoom.oninput=render;
+ zoom.oninput=queueCrop;zoom.onchange=commitCrop;
  thumb.onpointerdown=e=>{e.preventDefault();thumb.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,x,y]};
- thumb.onlostpointercapture=()=>drag=null;thumb.onpointercancel=()=>drag=null;
+ thumb.onlostpointercapture=thumb.onpointercancel=()=>{drag=null;commitCrop()};
  thumb.onpointermove=e=>{
    if(!drag||!thumb.hasPointerCapture(e.pointerId))return;
    const ratio=320/thumb.clientWidth;
-   x=drag[2]+(e.clientX-drag[0])*ratio;y=drag[3]+(e.clientY-drag[1])*ratio;render();
+   x=drag[2]+(e.clientX-drag[0])*ratio;y=drag[3]+(e.clientY-drag[1])*ratio;queueCrop();
  };
  const zone=box.closest('.identity');
  const prompt='拖曳圖片或按 Ctrl + V 貼上';
