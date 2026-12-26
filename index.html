@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><title>我是哪一隻寶可夢？</title>
+<meta name="description" content="輸入身高和體重，找出最像你的寶可夢。也能和朋友測默契，一起製作專屬分享卡。">
+
+<link rel="canonical" href="https://pokemon-match-tw-1025.rexbeariu.chatgpt.site/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:url" content="https://pokemon-match-tw-1025.rexbeariu.chatgpt.site/">
+<meta property="og:title" content="我是哪一隻寶可夢？">
+<meta property="og:description" content="從 1,025 種寶可夢裡找出你的夥伴，或與朋友一起測契合度。">
+<meta property="og:image" content="https://pokemon-match-tw-1025.rexbeariu.chatgpt.site/preview-24.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="寶可夢配對，和朋友一起找出最像自己的寶可夢">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://pokemon-match-tw-1025.rexbeariu.chatgpt.site/preview-24.jpg">
+<style>
+:root{color-scheme:light dark;--sky:light-dark(#bfe3f7,#17233d);--sun:light-dark(#fff,#e8ecf5);--far:light-dark(#a5d3ec,#1f3054);--near:light-dark(#84bfe0,#283d68);--blade:light-dark(#69abd1,#31497a);--bg:light-dark(#f3f6fa,#10182a);--card:light-dark(#fff,#1b263e);--field:light-dark(#f6f8fb,#141d32);--ink:light-dark(#1c2740,#edf1f9);--sub:light-dark(#566179,#adb8ce);--line:light-dark(#c9d3e2,#3a4a6b);--soft:light-dark(#e8edf4,#2a3754);--ac:light-dark(#1565a8,#8cc4f5);--on:light-dark(#fff,#0d1a2c);--tc:#4a9be8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Chiron GoRound TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+header{position:relative;background:var(--sky);overflow:hidden;padding:44px 16px 150px}
+header>div{position:relative;max-width:1080px;margin:auto}
+header svg{position:absolute;inset:auto 0 0;width:100%;height:150px;display:block}
+.sun{position:absolute;width:120px;height:120px;border-radius:50%;background:var(--sun);right:8%;top:34px}
+main{position:relative;max-width:1112px;margin:-70px auto 0;padding:0 16px 56px}
+h1{font-size:clamp(32px,6vw,52px);font-weight:900;line-height:1.1;margin:0 0 12px}
+header p{max-width:32em;text-wrap:balance;margin:0;font-weight:700}
+h2{font-size:22px;font-weight:900;margin:0 0 14px}
+p{margin:0 0 12px}.sub{color:var(--sub)}.small{font-size:14px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:22px;margin:0 0 32px;align-items:start}
+@media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}.sun{width:76px;height:76px;top:auto;bottom:96px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 6px 20px rgb(20 40 80/.1)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+label{display:block;font-weight:700;margin-bottom:14px}
+input,select{display:block;width:100%;min-height:46px;margin-top:4px;padding:9px 12px;font:inherit;font-weight:400;color:var(--ink);background:var(--field);border:2px solid var(--line);border-radius:14px}
+button{font:inherit;cursor:pointer;min-height:46px;border-radius:14px;border:2px solid var(--line);background:var(--field);color:var(--ink);padding:9px 14px}
+button:hover{background:var(--soft)}
+button.go{width:100%;background:var(--ac);color:var(--on);font-size:19px;font-weight:900;border-radius:99px;border-color:var(--ac)}
+button.go:hover{background:color-mix(in srgb,var(--ac) 88%,var(--ink))}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--ac);font-weight:700}
+#err{color:light-dark(#b3261e,#ffb4ab);font-weight:700}
+#res{background:linear-gradient(color-mix(in srgb,var(--tc) 48%,var(--card)) 0 190px,var(--card) 190px)}
+#res:not(.on){background:var(--card)}#res .sub{color:var(--ink)}
+.name{font-size:clamp(34px,6vw,46px);font-weight:900;line-height:1.15}
+.score{display:inline-block;font-size:18px;font-weight:900;background:var(--card);border:2px solid var(--line);border-radius:99px;padding:2px 14px;margin:8px 0 26px}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:99px;padding:3px 12px;margin:0 6px 6px 0;font-size:14px;white-space:nowrap}
+.tag.ty{background:color-mix(in srgb,var(--k) 40%,var(--card));font-weight:700}
+.dot{width:14px;height:14px;border-radius:50%;border:1px solid var(--sub)}
+.bar{display:grid;grid-template-columns:5em 1fr 6.5em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar>div{background:var(--soft);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:14px;border-radius:99px;background:var(--tc);min-width:4px}.bar.me i{background:var(--sub)}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.grp{margin:16px 0}
+#rest button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;margin-top:8px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}.tools>*{flex:1 1 170px;margin:0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:760px;font-size:15px}
+th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{color:var(--sub);font-size:14px}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#more{margin-top:14px}
+
+.an{background:var(--field);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 22px}.an p{font-size:14px;margin:0 0 8px}
+.an table{min-width:0;font-size:14px;margin-bottom:12px}.an td,.an th{padding:6px 4px}.an tr:last-child td{font-weight:900}
+.fx{font-weight:700;overflow-wrap:anywhere}
+#res{scroll-margin-top:14px;overflow:hidden}
+#res:not(.on){align-self:stretch;display:grid;align-content:center;text-align:center;background:linear-gradient(155deg,var(--card) 35%,color-mix(in srgb,var(--sky) 42%,var(--card)))}
+.preview{display:flex;align-items:end;justify-content:center;isolation:isolate;position:relative;margin:8% auto 9%;width:100%}
+.preview:before{content:'';position:absolute;width:65%;aspect-ratio:1;bottom:-16%;border-radius:50%;background:radial-gradient(var(--sky),transparent 72%);z-index:-1}
+.preview img{width:38%;margin:0 -3%;filter:drop-shadow(0 10px 4px #19395a20)}
+.preview img:nth-child(2){z-index:1;width:44%;margin-bottom:4%}
+#res:not(.on) h2{font-size:26px;margin-bottom:6px}
+#res:not(.on) p{color:var(--sub)}
+#res.on{background:var(--card)}
+.profile{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:-22px -22px 18px;padding:18px 22px;background:linear-gradient(120deg,color-mix(in srgb,var(--tc) 25%,var(--card)),color-mix(in srgb,var(--tc) 9%,var(--card)))}
+.profile h2{font-size:16px;color:var(--sub);margin:0 0 6px}
+.profile .name{font-size:clamp(26px,3.1vw,40px);margin-bottom:8px;overflow-wrap:anywhere}
+.profile .score{margin:12px 0 0;border:none;font-size:16px;padding:4px 14px}
+.portrait{width:44%;flex:none;aspect-ratio:1;background:radial-gradient(circle,var(--card) 58%,transparent 59%);filter:drop-shadow(0 6px 6px #18304818)}
+.thumb{width:54px;height:54px;vertical-align:middle;object-fit:contain;flex:none}
+#rest button{align-items:center}
+#rest button span{flex:1}
+#rest button b{color:var(--ac)}
+.references{display:flex;gap:18px;flex-wrap:wrap;margin:16px 0}
+.tools input{flex-grow:2}
+#tb td:nth-child(2){white-space:nowrap}
+#tb td:nth-child(2) a{text-decoration:none;color:var(--ink)}
+#tb td:nth-child(2) a:hover{text-decoration:underline}
+#tb .thumb{margin-right:8px}
+.mobile-info{display:none}
+@media(max-width:520px){
+.mobile-info{display:table-row;color:var(--sub)}
+.mobile-info td{padding-top:0}
+#tb tr:not(.mobile-info) td{border-bottom:none}
+.mobile-info .tag{font-size:12px;padding:2px 8px;margin-bottom:0}
+.card{padding:16px}.profile{margin:-16px -16px 16px;padding:16px}.profile .sub{font-size:13px}
+.profile .score{font-size:14px;padding:4px 10px}.bar{grid-template-columns:4em 1fr auto;gap:6px}
+.tools>*{flex-basis:40%}.tools input{flex-basis:100%}
+.two select{padding-inline:6px;font-size:15px}
+.scroll table{min-width:0}.scroll th,.scroll td{padding:8px 3px;font-size:13px}
+.scroll :is(th,td):nth-child(3),.scroll :is(th,td):nth-child(6){display:none}
+#tb .thumb{display:block;width:44px;height:44px;margin:0 auto}
+#tb td:nth-child(2){white-space:normal;text-align:center}
+.scroll th:nth-child(2){text-align:center}
+}
+</style><link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="finish.css?v=29"><link rel="stylesheet" href="plus.css?v=29"><link rel="stylesheet" href="field.css?v=29"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1460c9"><link rel="apple-touch-icon" href="app-180.png"></head>
+<body>
+<nav><div class="wrap"><strong><a id="homeLink" href="./" aria-label="寶可夢配對，回首頁"><span class="ball" aria-hidden="true"><i></i></span>寶可夢配對</a></strong>
+<button id="quiz" aria-pressed="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3Q12 11 20 12Q12 13 11 21Q10 13 2 12Q10 11 11 3ZM19 2v5m-2.5-2.5h5"/></svg>配對測驗</button><button id="dex" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M7 3v18M11 8h5M11 12h3"/></svg>全國圖鑑</button>
+<button id="journal" aria-pressed="false">我的收藏</button><button id="night" aria-label="切換深淺色"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/></svg></button></div></nav>
+<header><div class="landscape" aria-hidden="true"></div><div class="wrap">
+<div class="intro"><h1>我是哪一隻<span>寶可夢？</span></h1>
+<p><b id="total"></b> 種寶可夢，誰最像你？</p></div>
+<div class="trio" aria-hidden="true"><i>✦</i><i>✦</i><i>✦</i><img src="home/7.png" alt=""><img src="home/25.png" alt=""><img src="home/133.png" alt=""></div>
+</div></header><main>
+<div class="cols guessing">
+<div class="inputColumn">
+<button type="button" id="editMatch" aria-controls="f" aria-expanded="false">修改資料</button>
+<form class="card" id="f" novalidate>
+<div class="switches"><button id="solo" type="button" aria-pressed="true">單人配對</button><button id="together" type="button" aria-pressed="false">雙人契合度</button></div>
+<h2><em><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21v-2a6 5 0 0 1 6-5h4a6 5 0 0 1 6 5v2Z"/></svg></em><span id="firstTitle">訓練家資料</span><button id="reset" type="reset">重新填寫</button></h2>
+<div class="two">
+<label>身高<span class="unit">公分</span><input required id="h" type="number" inputmode="decimal" min="30" max="272" step="any" placeholder="例如 170"></label>
+<label>體重<span class="unit">公斤</span><input required id="w" type="number" inputmode="decimal" min="2" max="650" step="any" placeholder="例如 65"></label>
+</div>
+<div class="two variants">
+<label>配對型態<select id="evolution"><option value="all">全部型態</option><option value="base">一般型態</option><option value="mega">只配 Mega</option></select></label>
+<label>色彩<select id="tone"><option value="auto">自動配色</option><option value="normal">一般色</option><option value="shiny">只配異色</option></select></label>
+<div class="notice"><span id="toneNote">依照片和喜歡的顏色選擇配色，同分時優先選一般色。</span></div></div><div class="personal">
+<div class="identity">
+<div class="avatarBox"><canvas id="avatar" width="320" height="320" hidden aria-label="拖曳調整大頭貼"></canvas><svg id="placeholder" width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg></div>
+<div class="photoTitle">個人照片<div class="notice">選一張人物清楚的照片。</div></div>
+<button type="button" id="upload">上傳照片</button><input hidden type="file" id="photo" accept="image/jpeg,image/png,image/webp">
+</div>
+<div id="crop" hidden><label>縮放<input id="zoom" type="range" min="1" max="4" value="1.05" step=".05"></label><span>拖曳讓人物置中</span><button id="remove" type="button">移除</button></div>
+<div id="options" hidden>
+<label><input type="checkbox" id="usePhoto" checked>用照片配對</label>
+<label><input type="checkbox" id="showPhoto" checked>在分享卡顯示照片</label>
+<div class="sampling"><canvas id="sample" width="320" height="320" hidden aria-label="分析取色預覽"></canvas><div>
+<label><input type="checkbox" id="personOnly" checked>優先分析中央人物</label>
+<div id="palette" role="status"></div></div></div></div>
+<div id="photoMsg" role="status"></div><div class="socialFields" hidden><label>IG 帳號（選填）<input id="ig" autocomplete="off" autocapitalize="none" spellcheck="false" type="text" placeholder="@帳號或個人頁網址"></label><div id="igWarning" hidden>請檢查帳號格式，否則分享卡不會顯示帳號。</div>
+<div class="notice"><a id="igLink" target="_blank" rel="noopener noreferrer" hidden>開啟 IG 個人頁</a></div></div>
+</div><p class="sub small">生活偏好 <span>選填</span></p>
+<div class="two">
+<label>喜歡的顏色<select id="c"></select></label>
+<label>假日最想做的事<select id="d"></select></label>
+<label>喜歡的天氣<select id="k"></select></label>
+<label>平常的作息<select id="m"></select></label>
+<label>朋友聚會時<select id="social"></select></label><label>安排新計畫時<select id="habit"></select></label><label style="grid-column:1/-1">做事的風格<select id="p"></select></label>
+</div>
+<details hidden id="partner" class="fold"><summary>第二位訓練家</summary><div class="two" id="partnerFields"><label>身高<span class="unit">公分</span><input id="bh" type="number" inputmode="decimal" step="any" placeholder="例如 165"></label><label>體重<span class="unit">公斤</span><input id="bw" type="number" inputmode="decimal" step="any" placeholder="例如 58"></label></div></details>
+<p id="err" role="alert"></p>
+<button class="go"><span class="ball" aria-hidden="true"><i></i></span><span id="submitLabel">開始配對</span></button>
+</form>
+</div><div class="outcomeColumn">
+<aside id="mystery" class="card" aria-label="配對剪影">
+<div class="shadows" aria-hidden="true"></div>
+<h2>猜猜我是誰？</h2><p aria-live="polite"></p>
+</aside>
+<section class="card" id="res" aria-live="polite"><h2><em><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3Q12 11 20 12Q12 13 11 21Q10 13 2 12Q10 11 11 3ZM19 2v5m-2.5-2.5h5"/></svg></em>配對結果</h2><div class="stage"><div class="pad"></div><span class="ball" aria-hidden="true"><i></i></span><i>✦</i><i>✦</i><i>✦</i></div><h3>誰會是你的分身？</h3><p class="sub">輸入身高和體重，揭曉答案。</p></section>
+</div></div>
+<dialog id="drawer" aria-label="圖鑑詳情"></dialog>
+<section class="card" id="shelf" hidden><h2 id="savedTitle">我的收藏</h2><div class="tiles" id="savedGrid"></div>
+<div class="dialogTop"><h2>最近配對</h2><button id="clearLog">清除紀錄</button></div><p id="storageHelp" class="small sub">最近 10 次配對只記錄結果和時間。收藏時選擇保存的大頭貼只留在此瀏覽器，可隨時移除。</p><div id="logList"></div></section>
+<section class="card" id="catalog" hidden>
+<h2>全國圖鑑</h2>
+<div class="tools">
+<input id="q" type="search" placeholder="搜尋名稱或編號" aria-label="搜尋">
+<select id="dexForm" aria-label="圖鑑型態"><option value="all">全部型態</option><option value="base">一般型態</option><option value="mega">Mega 進化</option></select>
+<select id="dexTone" aria-label="圖鑑色彩"><option value="normal">一般色</option><option value="shiny">✦ 異色</option><option value="auto">兩種配色</option></select>
+<select id="ft" aria-label="篩選屬性"></select>
+<select id="so" aria-label="排序"><option value="id">依編號</option><option value="hd">由高到矮</option><option value="ha">由矮到高</option><option value="wd">由重到輕</option><option value="wa">由輕到重</option></select>
+</div>
+<p class="sub small" id="cnt"></p>
+<div id="tb" class="tiles"></div>
+<button id="more">再顯示 60 筆</button>
+</section>
+<p class="sub small" style="margin-top:20px">照片只在本機分析。只有你選擇保存的收藏大頭貼會留在此瀏覽器。這是非官方趣味測驗，寶可夢名稱與形象屬於各權利人。</p><details class="sourceInfo small sub"><summary>資料與圖片來源</summary><p>數值取自 <a href="https://pokeapi.co/" target="_blank" rel="noopener noreferrer">PokeAPI</a>，圖片來自 <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener noreferrer">PokeAPI 圖庫</a>。異色和特殊型態的代表色由圖片估算。部分型態僅有一種畫風。</p></details>
+</main>
+<script src="qr.js"></script><script src="extra.js"></script><script src="opening.js?v=29"></script><script src="mega.js"></script><script src="features.js?v=24"></script><script src="vision.js?v=24"></script><script src="person.js?v=24"></script><script src="share.js?v=29"></script><script src="data.js"></script>
+<script>
+const $=i=>document.getElementById(i),D=window.POKEMON||[];
+const TYPE=['','一般','格鬥','飛行','毒','地面','岩石','蟲','幽靈','鋼','火','水','草','電','超能力','冰','龍','惡','妖精'];
+// 自訂的屬性代表色
+const TC=['','#b5ab98','#d9693f','#8fb4ec','#ab62c4','#d1a45a','#a8956a','#9dba3a','#7566ad','#86a5b5','#f2803a','#4a9be8','#5fbb55','#f0c52e','#ee6f9a','#74d0d6','#5f6fdc','#6b6470','#f0a0cc'];
+const COLOR=['','黑','藍','棕','灰','綠','粉紅','紫','紅','白','黃'];
+const HEX=['','#222','#3d7edb','#8a5a35','#8b9296','#3f9b52','#ef9dbb','#8552b5','#d43c3c','#fff','#f1ca35'];
+const SHAPE=['','圓球形','細長蜿蜒','魚形','身體帶雙臂','團塊或底座形','直立帶尾巴','身體帶雙腿','四足','帶一對翅膀','多足或觸手','多個身體','人形直立','昆蟲翅膀','昆蟲外殼'];
+// 生活問題：[選項文字, 背後對應的屬性編號]
+const LIFE={
+  social:[['主動組局',[10,13,2,3,1,16]],['和熟朋友小聚',[11,12,18,15,7,5]],['習慣先觀察',[8,17,9,14,4,6]]],
+  habit:[['先排好行程',[6,9,5,14,15,12]],['邊走邊決定',[3,1,13,7,11,18]],['挑戰沒做過的事',[2,16,10,17,8,4]]],
+  d:[['去海邊玩水',[11,15]],['爬山、親近大自然',[12,7,5,6]],['逛街、看展覽',[18,14]],['在家放鬆',[1,8]],['運動流汗',[2,3]],['找刺激、去遊樂園',[13,10,16]]],
+  k:[['大晴天',[10,12,5]],['下雨天',[11,7,13]],['涼爽有風',[3,16,18]],['冷冷的冬天',[15,9]]],
+  m:[['早睡早起',[1,3,10,12]],['夜貓子',[4,8,14,17]]]};
+const QN={social:"朋友相處",habit:"計畫習慣",d:'假日活動',k:'喜歡的天氣',m:'平常的作息'};
+const WT={social:5,habit:5,d:10,k:8,m:6};
+// 做事風格，順序對應六項能力值
+const STYLE=['有耐心、堅持到底','全力以赴、直接行動','小心謹慎、穩穩來','先想清楚再動手','冷靜、不容易慌張','想到就做、速度快'];
+const opts=(el,first,list)=>{el.add(new Option(first,''));list.forEach(([v,t])=>el.add(new Option(t,v)))};
+const idx=a=>a.map((t,i)=>[i,t]).slice(1);
+opts($('c'),'不指定',idx(COLOR));for(const q in LIFE)opts($(q),'不指定',LIFE[q].map((o,i)=>[i,o[0]]));
+opts($('p'),'不指定',STYLE.map((t,i)=>[i,t]));opts($('ft'),'所有屬性',idx(TYPE));
+$('total').textContent=D.length.toLocaleString('en-US');
+const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e};
+const ty=(t,x='')=>{const e=el('span','tag ty',TYPE[t]+x);e.style.setProperty('--k',TC[t]);return e};
+// Species numbers stay separate from the artwork keys for alternate forms.
+const kinds={mega:'Mega 進化',gmax:'超極巨化',eternamax:'無極巨化',primal:'原始回歸',region:'地區型態',special:'其他特殊型態'};
+for(const key of ['evolution','dexForm']){
+ for(const [id,title] of Object.entries(kinds))if(id!=='mega')$(key).add(new Option(title,id));
+}
+const measure=p=>p.giant?D[p.base-1]:p;
+const sizeText=p=>p.h+' 公尺'+(p.giant?'／體重不明':'／'+p.w+' 公斤');
+function languageMenu(p){
+ const menu=el('details','languages',el('summary','','官方圖鑑'),el('div','languageList'));
+ for(const [lang,title] of [['tw','繁中'],['ja','日文'],['en','英文']]){
+   const a=official(p,lang);a.textContent=title;menu.lastChild.append(a);
+ }
+ return menu;
+}
+function official(p,lang='tw'){
+ const id=String(p.base||p.id).padStart(4,'0');
+ const [label,url,locale]={
+  tw:['繁中','https://tw.portal-pokemon.com/pokedex/'+id+'/','zh-Hant'],
+  ja:['日文','https://zukan.pokemon.co.jp/detail/'+id,'ja'],
+  en:['英文','https://sg.portal-pokemon.com/pokedex/'+id+'/','en']
+ }[lang];
+ const a=el('a','official '+lang,'官方圖鑑・'+label);
+ a.href=url;a.hreflang=locale;
+ a.target='_blank';a.rel='noopener noreferrer';
+ a.setAttribute('aria-label',D[Number(id)-1].n+a.textContent+'（開新分頁）');
+ return a;
+}
+function family(p){
+ const id=p.base||p.id,section=el('div','family'),parent=PARENTS[id];
+ const relatives=D.filter(r=>r.id===parent||PARENTS[r.id]===id);
+ if(relatives.length){
+  section.append(el('strong','','物種進化關係'));
+  for(const r of relatives){
+   const b=el('button','',art(r),el('span','',(r.id===parent?'進化前 · ':'可進化成 · ')+r.n));
+   b.type='button';b.onclick=()=>{$('dexForm').value='base';$('dexTone').value='normal';$('ft').value='';$('q').value=r.id;lim=60;list();$('dex').click()};
+   section.append(b);
+  }
+ }
+ return section;
+}
+const FORMS=[...D,...window.MEGA.map(p=>({...p,kind:'mega'})),...window.EXTRA].sort((a,b)=>(a.base||a.id)-(b.base||b.id)||a.id-b.id);
+function variantColor(id){
+  const bins=VISUAL[id];
+  const map=[8,3,10,5,5,5,2,2,2,7,7,6,1,4,9];
+  const totals=Array(11).fill(0);
+  map.forEach((c,i)=>totals[c]+=bins[i]);
+  return totals.indexOf(Math.max(...totals));
+}
+const pairs=FORMS.map(base=>{
+ const normal=base.base?{...base,c:variantColor(base.id)}:base;
+ const id=base.id+20000;
+ return [normal,{...base,base:base.base||base.id,id,shiny:true,n:'異色'+base.n,c:variantColor(id)}];
+});
+function candidates(form,tone){
+  return pairs.filter(([p])=>form==='all'||form===(p.kind||'base'))
+   .map(pair=>tone==='auto'?pair:[pair[tone==='shiny'?1:0]]);
+}
+function matchForms(who=user){
+ const rows=candidates($('evolution').value,$('tone').value==='lucky'?who.roll:$('tone').value).map(pair=>{
+   const ranked=pair.map(p=>({p,...score(p,who)}));
+   return ranked.length===2&&ranked[1].sum>ranked[0].sum?ranked[1]:ranked[0];
+ });
+ const seen=new Set();
+ const pool=rows.sort((a,b)=>b.sum-a.sum||Number(!!a.p.shiny)-Number(!!b.p.shiny)||a.p.id-b.p.id).filter(({p})=>{const id=p.base||p.id;if(seen.has(id))return false;seen.add(id);return true});
+ // Preserve the winner. For close alternatives, vary the silhouette, scale and type.
+ const picks=[];
+ const size=p=>measure(p).h<.65?0:measure(p).h<1.35?1:2;
+ while(pool.length&&picks.length<5){
+   let best=0,value=-Infinity;
+   for(let i=0;i<pool.length&&pool[i].sum>=pool[0].sum-4;i++){
+     const {p,sum}=pool[i];
+     const penalty=picks.reduce((n,r)=>n+(size(r.p)===size(p)?1:0)+(r.p.s===p.s?1.4:0)+(r.p.t[0]===p.t[0] ? .8 : 0),0);
+     const adjusted=sum-Math.min(4,penalty);
+     if(adjusted>value){value=adjusted;best=i}
+   }
+   picks.push(pool.splice(best,1)[0]);
+ }
+ return picks.sort((a,b)=>b.sum-a.sum);
+}
+function formTag(p){
+ const out=[];
+ if(p.kind)out.push(el('span','tag megaBadge',kinds[p.kind]));
+ if(p.shiny)out.push(el('span','tag shinyBadge','✦ 異色'));
+ return out;
+}
+const no=p=>'編號 '+String(p.base||p.id).padStart(4,'0');
+const link=(p,t)=>{const a=el('a','',t);a.href='https://wiki.52poke.com/zh-hant/'+encodeURIComponent(p.base?D[p.base-1].n:p.n);a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label','在神奇寶貝百科查看'+p.n+'的介紹（開新分頁）');return a};
+// Game scales use separate anchors for trainers and creatures.
+// Map relative height and mass-for-height separately onto the dex distribution.
+const builds=D.map(p=>Math.log(p.w)-1.7*Math.log(p.h)).sort((a,b)=>a-b);
+const heights=D.map(p=>p.h).sort((a,b)=>a-b);
+const dexScales=new Map();
+function percentile(values,n){
+ let i=0;while(i<values.length&&values[i]<n)i++;
+ let j=i;while(j<values.length&&values[j]===n)j++;
+ return (i+j)/(2*values.length);
+}
+function scales(p,u){
+ const m=measure(p);
+ if(!dexScales.has(m.id))dexScales.set(m.id,[percentile(heights,m.h),percentile(builds,Math.log(m.w)-1.7*Math.log(m.h))]);
+ const logistic=x=>1/(1+Math.exp(-x));
+ return [[logistic((u.h-1.68)/.115),logistic(Math.log(u.w/(62*(u.h/1.68)**2))/.29)],dexScales.get(m.id)];
+}
+function bodyFit(p,u){
+ const [[a,b],[x,y]]=scales(p,u);
+ return Math.exp(-Math.hypot(a-x,b-y)*(u.photo ? .78 : 2.1));
+}
+function bodyReport(p,u){
+ const [a,b]=scales(p,u);
+ const report=el('div','shapeReport');
+ for(const [i,label] of ['相對高度','體型比例'].entries()){
+   const row=el('div','scaleRow',el('span','',label),el('div','ruler'),el('small','',Math.abs(a[i]-b[i])<.13?'接近':a[i]>b[i]?'你較'+(i?'厚實':'高'):'牠較'+(i?'厚實':'高')));
+   for(const point of [a[i],b[i]]){const dot=el('i');dot.style.left=point*100+'%';row.children[1].append(dot)}
+   report.append(row);
+ }
+ report.append(el('small','sub','藍點代表你，黃點代表寶可夢。以各自的尺度比較高矮與身高對應的重量，僅供趣味參考。'));
+ return report;
+}
+function score(p,u){
+  const parts=[];
+  if(u.photo)parts.push(['照片特徵',photoScore(p,u.photo),60]);
+  const color=u.c===''?0:u.photo?10:20;
+  const traits=[];
+  for(const q in LIFE)if(u[q]!=='')traits.push([WT[q],LIFE[q][u[q]][1].some(t=>p.t.includes(t))?1:0]);
+  if(u.p!=='')traits.push([6,1-p.s6.filter(x=>x>p.s6[u.p]).length/5]);
+  const answered=traits.reduce((n,[w])=>n+w,0);
+  const life=Math.round((u.photo?18:35)*answered/40);
+  const body=100-(u.photo?60:0)-life-color;
+  // With sparse inputs, shrink only the body component toward a neutral fit.
+  const fit=bodyFit(p,u);
+  const shrink=u.photo?0:.2*(1-(life+color)/55);
+  parts.push(['相對體型',body*(fit+shrink*(.5-fit)),body]);
+  if(life)parts.push(['生活與個性',life*traits.reduce((n,[w,v])=>n+w*v,0)/answered,life]);
+  if(color){
+    const bins=VISUAL[p.id];
+    const presence=[8,3,10,5,5,5,2,2,2,7,7,6,1,4,9].reduce((s,c,i)=>s+(c==u.c?bins[i]:0),0);
+    parts.push(['喜歡的顏色',color*(p.c==u.c?1:Math.min(.8,Math.sqrt(presence))),color]);
+  }
+  const sum=parts.reduce((n,x)=>n+x[1],0);
+  return {v:sum/100,parts,sum,max:100};
+}
+let last=[],user;
+function analysis(p,v,parts,sum,max,user){
+  const f=x=>x.toFixed(1),tb=el('table'),row=(a,b,c)=>el('tr','',el('td','',a),el('td','num',b),el('td','num',c));
+  tb.append(el('tr','',el('th','','項目'),el('th','num','得分'),el('th','num','滿分')),...parts.map(x=>row(x[0],f(x[1]),x[2])),row('總分',f(sum),max));
+
+  return el('div','an',el('h2','','得分明細'),tb,el('details','scoring',el('summary','','ⓘ 分數怎麼算？'),
+    el('p','fx','相似度＝總分 ÷ 滿分＝'+f(sum)+' ÷ '+max+'＝'+Math.round(v*100)+'%'),
+    ...(user.photo?[el('p','fx','照片得分＝'+photoParts(p,user.photo).map((n,i)=>visualNames[i]+' '+f(n*visualWeights[i])+'／'+visualWeights[i]).join(' ＋ ')),
+    el('p','sub',(user.personOnly?'依裁切中央的人物遮罩估算，可能包含相連的人物。':'取圓形裁切範圍，中央權重較高。')+'配色看整體 40%、頭髮與服裝各 30%，缺少的區域由整體補足。圓潤度看輪廓的寬高和填滿程度，柔和度看亮度、飽和度和紋理，局部明暗比對九宮格中的亮暗分布。')]:[]),
+    el('p','sub','訓練家以 168 公分、62 公斤為遊戲基準，體重依身高平方換算。寶可夢以圖鑑的身高和相對重量排序。有照片且完整作答時，照片占 60%、體型占 12%、生活與個性占 18%、顏色占 10%。生活題比對屬性，做事風格比對能力排名。喜歡的顏色符合主色得滿分，出現在配色中也有部分分數。未填的選項會把權重分給體型。'),
+    ...(!user.photo?[el('p','sub','沒有照片時，完整作答的體型占 45%、生活與個性占 35%、顏色占 20%。選填資料越少，體型分數越往中間調整。只填身高體重時最高 90 分。')]:[])));
+}
+function art(p,cls='thumb'){
+  const img=el('img',cls);
+  img.alt=cls==='portrait'?p.n:'';
+  if(cls==='thumb')img.loading='lazy';
+  img.onerror=()=>{img.onerror=null;img.src='icon.svg';img.alt='圖片暫時無法載入'};
+  img.src=(flat?'art/':'home/')+p.id+'.png';
+  return img;
+}
+function entry(p){
+  const a=official(p);a.className='dexName';a.textContent=p.n;
+  a.prepend(art(p));if(p.shiny)a.classList.add('shinyName');
+  return a;
+}
+let rankings=[],active=0,selected=[0,0];
+function show(k,firstUser=user){
+  selected[active]=k;
+  const user=active?second:firstUser,rows=rankings[active];
+  const first=rankings[0][selected[0]];
+  duo=second?rankings[1][selected[1]]:null;
+  const who=active?'第二位':'第一位';
+  const {p,v,parts,sum,max}=rows[k],box=$('res'),dot=el('span','dot');dot.style.background=HEX[p.c];
+  box.classList.add('on');box.style.setProperty('--tc',TC[p.t[0]]);
+  const why=[];
+  if(user.photo){
+    const matches=photoParts(p,user.photo);
+    const best=visualNames[matches.indexOf(Math.max(...matches))];
+    why.push('照片和'+p.n+'最像的地方是'+best+'，照片總分 '+photoScore(p,user.photo).toFixed(1)+'／60');
+  }
+  if(user.c!==''&&p.c==user.c)why.push('牠的主色正是你喜歡的'+COLOR[p.c]+'色');
+  for(const q in LIFE)if(user[q]!==''){const [n,ts]=LIFE[q][user[q]],t=p.t.find(t=>ts.includes(t));if(t)why.push('你選了「'+n+'」，和牠的'+TYPE[t]+'屬性很搭')}
+  if(user.p!==''&&p.s6[user.p]===Math.max(...p.s6))why.push('你們做事都「'+STYLE[user.p]+'」');
+  const refs=el('div','references',languageMenu(p),link(p,'神奇寶貝百科'));
+  const rest=resultsList(k,rows,user);
+  box.replaceChildren(el('div','profile',el('div','',el('h2','',duo?who+'訓練家':k?'也很像你':'你是'),el('div',p.n.length>7?'name longName':'name',p.n),el('div','sub',no(p)+'　'+p.g),
+    el('div','score','相似度 '+Math.round(v*100)+'%')),art(p,'portrait')),
+    el('div','',...formTag(p),...p.t.map(t=>ty(t,'屬性')),el('span','tag',dot,COLOR[p.c]+'色'),el('span','tag',SHAPE[p.s]),...(p.r?[el('span','tag',p.r===2?'幻之寶可夢':'傳說的寶可夢')]:[])),
+    ...(p.giant?[el('p','giantNote',kinds[p.kind]+'身高 '+p.h+' 公尺，體重不明。身材分數採用巨大化前的身高與體重。')]:[]),
+    bodyReport(p,user),el('small','rawSize',measure(p).n+'　'+sizeText(measure(p))),
+    ...(why.length?[el('ul','reasons',...why.map(line=>el('li','',line+'。')))]:[]),
+    refs,family(p));
+  box.classList.toggle('spark',!!p.shiny);box.querySelector('.profile').after(shareControls(first.p,first.v,firstUser));
+  const extra=el('section','card extra ranking',el('h2','',duo?who+'的配對前五名':'配對前五名'),el('p','small sub','分數接近時，優先列出不同體型與屬性。'),rest);
+  if(user.photo){
+    const details=el('div','photoBreakdown',el('strong','','照片比對 · 60%'));
+    const scores=photoParts(p,user.photo);
+    for(const [i,title] of visualNames.entries()){
+      const points=visualWeights[i],meter=el('progress');
+      meter.max=1;meter.value=scores[i];meter.setAttribute('aria-label',title);
+      details.append(el('div','breakRow',title,meter,el('b','',(scores[i]*points).toFixed(1)+' / '+points)));
+    }
+    refs.before(details);
+  }
+  const math=analysis(p,v,parts,sum,max,user);
+  document.querySelectorAll('.extra').forEach(e=>e.remove());
+  $('f').after(extra);
+  enhanceResult(p,k,user,first,math);
+}
+
+function setEditing(open){
+ const button=$('editMatch');
+ button.setAttribute('aria-expanded',String(open));
+ button.textContent=open?'收合資料':'修改資料';if(open)button.scrollIntoView({block:'nearest'});
+}
+$('editMatch').onclick=()=>{
+ const edit=$('editMatch').getAttribute('aria-expanded')!=='true';
+ setEditing(edit);
+ if(edit){previewDraft(false);updateGuess()}else hideGuess();
+};
+$('f').onsubmit=e=>{
+  e.preventDefault();const h=+$('h').value,w=+$('w').value;
+  const bad=!(h>=30&&h<=272)?['h','身高請填 30 到 272 公分。']:!(w>=2&&w<=650)?['w','體重請填 2 到 650 公斤。']:null;
+  $('err').textContent=bad?bad[1]:'';if(bad){$(bad[0]).focus();return}
+  if(directPartner()&&!picked){
+    $('partner').open=true;$('err').textContent='請先選擇第二位的寶可夢。';
+    $('partnerSearch').focus();return;
+  }
+  const next=directPartner()?{chosen:picked}:paired?answers('b'):null;
+  if(next&&!next.chosen&&!(next.h>=.3&&next.h<=2.72&&next.w>=2&&next.w<=650)){
+    $('partner').open=true;$('err').textContent='請確認第二位的身高為 30～272 公分、體重為 2～650 公斤。';
+    $(next.h>=.3&&next.h<=2.72?'bw':'bh').focus();return;
+  }
+  if(photosBusy())return;
+  setEditing(false);
+  hideGuess();second=next;user=answers();
+  rankMatches(true);
+  if(innerWidth<=900||$('res').getBoundingClientRect().top<0||$('res').getBoundingClientRect().top>innerHeight*.45)$('res').scrollIntoView();
+};
+function rankMatches(animate=false){
+  stopOpening();
+  if(!animate&&photosBusy())return;
+  user.photo=identity.features;user.personOnly=$('personOnly').checked;
+  for(const [i,who] of [user,second].entries())if(who)who.roll=rolls[i]??(Math.random()<1/16?'shiny':'normal');
+  rolls=[];
+  if(second&&!second.chosen){
+    second.photo=partnerIdentity.features;second.personOnly=$('bpersonOnly').checked;
+  }
+  last=matchForms();rankings=[last,second?.chosen?[{p:second.chosen,v:null}]:second?matchForms(second):[]];
+  active=animate||!second?0:active;selected=[0,0];duo=rankings[1][0]||null;
+  if(animate)recordMatch();
+  if(animate)startOpening();else show(0);
+};
+for(const id of ['tone','evolution'])$(id).onchange=()=>previewDraft();
+let lim=60,flat=false;
+const blank=$('res').innerHTML;
+function modeButton(){
+ const bar=el('div','artMode');
+ bar.setAttribute('role','group');bar.setAttribute('aria-label','寶可夢圖像風格');
+ for(const [i,title] of ['立體','經典 2D'].entries()){
+   const choice=button(title,()=>{
+     flat=!!i;
+     document.querySelectorAll('img.portrait,img.thumb').forEach(img=>img.src=img.src.replace(flat?'/home/':'/art/',flat?'/art/':'/home/'));
+     document.querySelectorAll('.artMode').forEach(group=>[...group.children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i)));
+     bar.dispatchEvent(new Event('stylechange'));
+   });
+   choice.setAttribute('aria-pressed',!!i===flat);bar.append(choice);
+ }
+ return bar;
+}
+
+$('f').onreset=()=>{stopOpening();last=[];rankings=[];active=0;selected=[0,0];user=null;document.querySelectorAll('.extra').forEach(e=>e.remove());$('err').textContent='';$('res').classList.remove('on','spark');$('res').innerHTML=blank};
+$('night').onclick=()=>{
+ const root=document.documentElement;
+ root.dataset.theme=(root.dataset.theme|| (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'?'light':'dark';
+ $('night').innerHTML=root.dataset.theme==='dark'?'☀':'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/></svg>';
+};
+function list(){
+  const q=$('q').value.trim().toLowerCase(),t=$('ft').value,o=$('so').value;
+  const L=candidates($('dexForm').value,$('dexTone').value).flat().filter(p=>(!t||p.t.includes(+t))&&(!q||p.n.toLowerCase().includes(q.replace(/mega\s*/g,'超級').replace(/\s/g,''))||(/^\d+$/.test(q)&&(p.base||p.id)===+q)));
+  if(o!=='id')L.sort((a,b)=>(Number(a[o[0]]==null)-Number(b[o[0]]==null))||(a[o[0]]-b[o[0]])*(o[1]==='d'?-1:1)||a.id-b.id);
+  $('cnt').textContent=L.length?'符合 '+L.length+' 筆，顯示 '+Math.min(lim,L.length)+' 筆':'找不到符合的寶可夢，請換個關鍵字或調整篩選條件。';
+  $('tb').replaceChildren(...L.slice(0,lim).map(tile));
+  $('more').hidden=lim>=L.length;
+}
+['q','ft','so','dexForm','dexTone'].forEach(i=>$(i).oninput=()=>{lim=60;list()});$('more').onclick=()=>{lim+=60;list()};
+</script>
+
+<script src="scene.js?v=29"></script><script src="collection.js?v=24"></script><script src="match-plus.js?v=29"></script><script src="install.js?v=23"></script><script>configureLayout();$('catalog').querySelector('h2').append(modeButton())</script></body></html>
+
