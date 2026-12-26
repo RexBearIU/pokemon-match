@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 960" preserveAspectRatio="xMidYMax slice">
+<defs>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#649ab1" opacity=".2"/></pattern>
+<pattern id="pine" width="125" height="164" patternUnits="userSpaceOnUse"><path d="M0 132 26 63 48 130 77 14 105 117 116 83 130 140V164H0Z" fill="#398990" opacity=".28"/></pattern>
+<path id="contour" d="M-60 480Q140 280 248 472T540 546T873 456T1302 475T1700 244" stroke="#77b3bd" fill="none" stroke-width="1.4"/>
+</defs>
+<path fill="url(#dots)" d="M0 0H1600V960H0Z"/>
+<g opacity=".38"><use href="#contour" y="0"/><use href="#contour" y="13"/><use href="#contour" y="26"/><use href="#contour" y="39"/><use href="#contour" y="52"/><use href="#contour" y="65"/><use href="#contour" y="78"/><use href="#contour" y="91"/><use href="#contour" y="104"/><use href="#contour" y="117"/><use href="#contour" y="130"/><use href="#contour" y="143"/><use href="#contour" y="156"/><use href="#contour" y="169"/></g>
+<path d="M0 637 213 754 560 704 900 846 1400 646 1600 575V960H0" fill="#76bace" opacity=".24"/>
+<path d="M0 780Q360 672 845 868Q1260 805 1600 685V960H0" fill="#5ea7ad" opacity=".24"/>
+<path d="M0 820H1600V960H0Z" fill="url(#pine)"/>
+<path d="M0 885Q470 987 840 935T1600 855V960H0" fill="#418b94" opacity=".34"/></svg>

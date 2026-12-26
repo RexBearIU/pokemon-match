@@ -18,7 +18,7 @@ def check(name):
         with urlopen(BASE + ("" if name == "index.html" else name), timeout=25) as response:
             live = response.read()
         if name in BINARY:
-            ok = sha256(live).hexdigest() == BINARY[name]
+            ok = sha256(live).hexdigest() == BINARY[name] == sha256((ROOT / name).read_bytes()).hexdigest()
         else:
             local = (ROOT / name).read_bytes()
             ok = live == local
