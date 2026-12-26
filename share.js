@@ -63,7 +63,9 @@ function setupIdentity(identity,prefix){
     if(id!==version)return;
     cutout=foreground;phase=cutout?'ready':'empty';
    }catch(err){if(id!==version)return;phase='failed';console.warn('人物分割無法使用',err)}
-   render();
+   // A late segmentation must not replace results that use the full crop.
+   if(only.checked&&$('usePhoto').checked)render();
+   else busy();
  }
  let geometry;
  only.onchange=syncPhoto;
@@ -82,7 +84,11 @@ function setupIdentity(identity,prefix){
    $('palette').textContent=data?'採樣色調 · '+palette(data)+'（占 60%）':!active?'':note+(phase==='pending'?'':'照片暫不計分。取消「優先分析中央人物」即可改用整張裁切照。');
    if(data&&only.checked&&cutout)$('palette').textContent=regions(cutout,geometry,data,preview)+' · 照片占 60%';
    clearTimeout(timer);
-   if(last.length&&(!prefix||paired))timer=setTimeout(()=>{if(last.length&&(!prefix||paired))rankMatches()},120);
+   if(last.length&&(!prefix||paired))timer=setTimeout(()=>{
+     if(!last.length||(prefix&&!paired))return;
+     if(document.querySelector('.shareDialog[open]'))return;
+     rankMatches();
+   },120);
  }
  $('usePhoto').onchange=syncPhoto;
  function render(){
