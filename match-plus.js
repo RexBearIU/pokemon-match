@@ -37,22 +37,23 @@ function updateGuess(){
  grid.classList.toggle('twoShadows',paired);
  const items=profiles.map((u,i)=>{
    const complete=u.h>=.3&&u.h<=2.72&&u.w>=2&&u.w<=650;
-   const busy=(i?partnerIdentity:identity).busy;
-   const match=complete&&!busy?matchForms(u)[0].p:null;
+   const manual=i&&directPartner();
+   const busy=!manual&&(i?partnerIdentity:identity).busy;
+   const match=manual?picked:complete&&!busy?matchForms(u)[0].p:null;
    const frame=el('div','shadowFrame');
    const img=art(match||examples[i],'mysteryArt');
    img.alt='';img.draggable=false;
    img.onerror=()=>{if(epoch===guessEpoch)img.remove()};
    frame.append(img,el('span','mysteryMark','?'));
    const item=el('div','mysteryItem',frame);
-   const status=busy?'分析中':match?'待揭曉':'示意剪影';
+   const status=manual?(picked?'自選':'待選擇'):busy?'分析中':match?'待揭曉':'示意剪影';
    if(paired)item.append(el('small','',(i?'第二位':'第一位')+' · '+status));
    return item;
  });
  grid.replaceChildren(...items);
- const ready=profiles.every(u=>u.h>=.3&&u.h<=2.72&&u.w>=2&&u.w<=650);
+ const ready=profiles.every((u,i)=>i&&directPartner()?!!picked:u.h>=.3&&u.h<=2.72&&u.w>=2&&u.w<=650);
  panel.querySelector('h2').textContent=paired?'猜猜我們是誰？':'猜猜我是誰？';
- panel.querySelector('p').textContent=photosBusy()?'正在分析照片…':ready?(paired?'按「看看契合度」揭曉你們的夥伴。':'按「開始配對」揭曉答案。'):'填好身高和體重，看看你的專屬剪影。';
+ panel.querySelector('p').textContent=photosBusy()?'正在分析照片…':ready?(paired?'按「看看契合度」揭曉你們的夥伴。':'按「開始配對」揭曉答案。'):directPartner()?'填好第一位資料，再選一隻寶可夢。':'填好身高和體重，看看你的專屬剪影。';
 }
 function previewDraft(changed=true){
  if(!$('mystery'))return;
@@ -77,6 +78,58 @@ function setupGuess(){
  $('f').addEventListener('reset',()=>{rolls=[];shuffleExamples();previewDraft(false)});
  updateGuess();
 }
+let chooseMode=false,picked=null;
+function directPartner(){return paired&&chooseMode}
+function setupPicker(){
+ const switches=el('div','switches partnerMode');
+ const custom=button('填寫資料',()=>setMode(false)),direct=button('自選寶可夢',()=>setMode(true));
+ switches.append(custom,direct);
+ const panel=el('div','partnerPicker'),query=el('input'),choices=el('div','pickList'),note=el('small','sub');
+ panel.id='partnerPicker';query.id='partnerSearch';query.type='search';query.placeholder='輸入名稱或圖鑑編號';
+ query.setAttribute('aria-label','搜尋第二位的寶可夢');
+ note.setAttribute('role','status');
+ const more=button('顯示更多',()=>{limit+=12;render()});
+ let limit=6;
+ panel.append(query,note,choices,more);
+ $('partnerFields').before(switches,panel);
+ function setMode(on){
+   chooseMode=on;pasteTarget='';
+   direct.setAttribute('aria-pressed',on);custom.setAttribute('aria-pressed',!on);
+   panel.hidden=!on;$('partnerFields').hidden=on;$('secondPrefs').hidden=!paired||on;
+   $('err').textContent='';updateBusy();previewDraft();
+   if(on)render();
+ }
+ function select(p){
+   picked=p;query.value='';$('err').textContent='';render();previewDraft();
+ }
+ function render(){
+   const q=query.value.trim().replace(/^#|^編號\s*/,'').replace(/mega\s*/ig,'超級');
+   const numeric=/^\d+$/.test(q);
+   choices.replaceChildren();query.hidden=!!picked;more.hidden=true;
+   if(picked){
+     note.textContent='第二位已選定，將依兩隻寶可夢的能力和屬性計算契合度。';
+     const change=button('重選',()=>{select(null);query.focus()});
+     choices.append(el('div','pickChosen',art(picked),el('div','',el('strong','',picked.n),el('small','',no(picked))),change));
+     return;
+   }
+   const ids=[...stars,25,133,6,39,150,700,1,7,94,143,151,448];
+   const list=q?[...book.values()].filter(p=>numeric?(p.base||p.id)===Number(q):p.n.includes(q))
+       .sort((a,b)=>Number(b.n===q)-Number(a.n===q)||Number(!!a.shiny)-Number(!!b.shiny))
+     :[...new Set(ids)].map(id=>book.get(id)).filter(Boolean);
+   note.textContent=q?(list.length?'找到 '+list.length+' 種，點一下選取。':'查無結果，請換個名稱或編號。'):stars.size?'優先顯示我的收藏':'直接選一隻，或搜尋其他寶可夢。';
+   for(const p of list.slice(0,limit)){
+     const b=button('',()=>select(p),'pickOption');
+     b.append(art(p),el('span','',p.n));b.title=no(p);choices.append(b);
+   }
+   more.hidden=limit>=list.length;
+ }
+ query.oninput=()=>{limit=6;render()};
+ query.onkeydown=e=>{
+   if(e.key==='Enter'&&!e.isComposing){e.preventDefault();choices.querySelector('button')?.click()}
+ };
+ $('f').addEventListener('reset',()=>{picked=null;limit=6;setMode(false)});
+ setMode(false);
+}
 function setupDuo(){
  for(const key of ['c','d','k','m','p','social','habit']){
    const node=$(key).closest('label').cloneNode(true);
@@ -89,14 +142,14 @@ function setupDuo(){
    $('solo').setAttribute('aria-pressed',!paired);$('together').setAttribute('aria-pressed',paired);
    $('submitLabel').textContent=paired?'看看契合度':'開始配對';
    $('firstTitle').textContent=paired?'第一位訓練家':'訓練家資料';
-   $('partner').open=paired;$('secondPrefs').hidden=!paired; $('prefTitle').textContent=paired?'第一位的生活與性格':'生活與性格';
+   $('partner').open=paired;$('secondPrefs').hidden=!paired||chooseMode; $('prefTitle').textContent=paired?'第一位的生活與性格':'生活與性格';
    updateBusy();
    if(last.length){stopOpening();last=[];second=duo=null;clearResult()}
    previewDraft(false);
  };
 }
 function bond(a,b){
- const values=Object.keys(LIFE).concat(['c','p']).filter(k=>user[k]!==''&&second[k]!=='');
+ const values=second.chosen?[]:Object.keys(LIFE).concat(['c','p']).filter(k=>user[k]!==''&&second[k]!=='');
  const agreement=values.length?values.filter(k=>user[k]===second[k]).length/values.length:0;
  const spread=a.s6.reduce((sum,n,i)=>sum+Math.abs(n-b.s6[i]),0)/6;
  const similar=1-Math.min(1,spread/90);
@@ -108,22 +161,27 @@ function comparePanel(a,b){
  const info=bond(a,b),card=el('div','bond');
  const member=(m,profile,score,name)=>{
    const i=profile===identity?0:1;
-   const item=button('',()=>{active=i;show(selected[i]);$('res').scrollIntoView({block:'start'})},'member');
+   const manual=i&&second.chosen;
+   const item=button('',()=>{if(manual){detail(m);return}active=i;show(selected[i]);$('res').scrollIntoView({block:'start'})},'member');
    item.setAttribute('aria-pressed',i===active);item.setAttribute('aria-label','查看'+name+'的配對結果');
    const pair=el('span','linkedPics');
-   if(profile.avatar){
+   if(manual){
+     item.classList.add('chosenMember');item.removeAttribute('aria-pressed');
+     item.setAttribute('aria-label','查看'+m.n+'圖鑑');
+   }
+   if(!manual&&profile.avatar){
      const crop=el('canvas','pairFace');crop.width=crop.height=160;
      crop.getContext('2d').drawImage(profile.avatar,0,0,160,160);
      pair.append(crop);
    }
-   pair.append(art(m));item.append(el('small','',name),pair,el('strong','',m.n),el('small','','相似度 '+Math.round(score*100)+'%'));
+   pair.append(art(m));item.append(el('small','',name),pair,el('strong','',m.n),el('small','',manual?'自選寶可夢':'相似度 '+Math.round(score*100)+'%'));
    return item
  };
  const heading=info.score>=80?'默契十足':info.score>=60?'各有所長':'反差拍檔';
  card.append(el('div','partners',member(a,identity,last.find(r=>r.p.id===a.id).v,"第一位"),el('div','',el('b','',info.score+'%'),el('small','',heading)),member(b,partnerIdentity,duo.v,"第二位")),
  el('p','small','雙人契合度 · '+(info.values.length?'共同作答 '+info.values.length+' 題，答案一致 '+Math.round(info.agreement*100)+'%。':'這次依兩隻寶可夢的能力和屬性計算。')),
  el('details','',el('summary','','契合度怎麼算？'),el('p','small','能力相似度 '+Math.round(100*info.similar)+'%（六項能力平均差每 90 點扣滿），權重 60。屬性有重疊得 100%，無重疊得 65%，權重 40。若有共同作答，另加答案一致率，權重 60。以加權平均計算，僅供娛樂。')));
- if(user.photo||second.photo)card.append(el('p','small','照片得分 · 第一位 '+(user.photo?photoScore(a,user.photo).toFixed(1)+'/60':'未計分')+' · 第二位 '+(second.photo?photoScore(b,second.photo).toFixed(1)+'/60':'未計分')));
+ if(user.photo||second.photo)card.append(el('p','small','照片得分 · 第一位 '+(user.photo?photoScore(a,user.photo).toFixed(1)+'/60':'未計分')+(second.chosen?'':' · 第二位 '+(second.photo?photoScore(b,second.photo).toFixed(1)+'/60':'未計分'))));
  return card;
 }
 const temperaments=['沉著的守護者','果決的行動派','可靠的規劃者','靈活的點子王','冷靜的觀察家','敏捷的探險家'];
@@ -226,7 +284,7 @@ function configureLayout(){
  advanced.append(title,life,other);
  $('partner').after(advanced);
  $('h').closest('.two').before(document.querySelector('.personal'));
- setupDuo();setupGuess();
+ setupDuo();setupPicker();setupGuess();
  $('f').addEventListener('reset',()=>{duo=second=null;$('solo').click();advanced.open=false;sharePrefs={ratio:'1080',shareIG:true,shareHeight:false,shareWeight:false}});
  $('tone').add(new Option('隨機邂逅','lucky'));
  function toneCopy(){

@@ -180,3 +180,19 @@ main>p.sub.small,main>.sourceInfo{color:var(--ink);font-size:14px}
  90%,100%{opacity:.92;filter:saturate(1.4)}
 }
 @media(prefers-reduced-motion:reduce){.openingStage::before{animation:none}}
+#partnerFields[hidden],#partnerPicker[hidden],#partnerPicker [hidden]{display:none}
+#f .partnerMode{margin:0 0 14px}
+#f .partnerMode button{font-size:14px}
+#partnerPicker>small{display:block;margin:10px 0;font-size:14px;line-height:1.55}
+.pickList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:318px;overflow:auto}
+.pickOption,.pickChosen,#partnerPicker>button{background:var(--card);border:1px solid var(--line);padding:8px;font-size:14px;border-radius:12px}
+.pickOption{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;text-wrap:balance;font-weight:700}
+.pickOption:hover,.pickOption:focus-visible{border-color:var(--ac);background:var(--soft)}
+#partnerPicker .thumb{width:56px;height:56px;object-fit:contain}
+.pickChosen{display:flex;align-items:center;gap:10px;grid-column:1/-1}
+.pickChosen div{flex:1;min-width:0}
+.pickChosen small{display:block;color:var(--sub)}
+.pickChosen button{padding:6px 9px;min-height:38px;color:var(--ac);flex:none}
+#partnerPicker>button{display:block;width:100%;margin-top:8px;color:var(--ac)}
+.member.chosenMember:after{content:'查看圖鑑'}
+@media(max-width:400px){.pickList{grid-template-columns:repeat(2,minmax(0,1fr))}#f .partnerMode button{font-size:13px}}
