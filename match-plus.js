@@ -18,6 +18,7 @@ function setupDuo(){
    $('secondPrefs').append(node);
  }
  for(const id of ['solo','together'])$(id).onclick=()=>{
+   pasteTarget='';document.querySelectorAll('.pasteHere').forEach(e=>e.classList.remove('pasteHere'));
    paired=id==='together';$('partner').hidden=!paired;
    $('solo').setAttribute('aria-pressed',!paired);$('together').setAttribute('aria-pressed',paired);
    $('submitLabel').textContent=paired?'看看契合度':'開始配對';
@@ -40,7 +41,9 @@ function bond(a,b){
 function comparePanel(a,b){
  const info=bond(a,b),card=el('div','bond');
  const member=(m,profile,score,name)=>{
-   const item=button('',()=>detail(m),'member');
+   const i=profile===identity?0:1;
+   const item=button('',()=>{active=i;show(selected[i]);$('res').scrollIntoView({block:'start'})},'member');
+   item.setAttribute('aria-pressed',i===active);item.setAttribute('aria-label','查看'+name+'的配對結果');
    const pair=el('span','linkedPics');
    if(profile.avatar){
      const crop=el('canvas','pairFace');crop.width=crop.height=160;
@@ -64,7 +67,7 @@ function character(p,u){
  const extra=u.social!==''?['在團體裡，你會主動把大家聚在一起。','你更喜歡和熟悉的人聊得深入。','你習慣先聽，再找適合的時機加入。'][+u.social]:u.d!==''?'你的充電方式是「'+LIFE.d[u.d][0]+'」。':'';
  return {title:temperaments[style],text:behavior[style]+extra};
 }
-function explanation(r){
+function explanation(r,user){
  const p=r.p,traits=Object.keys(LIFE).filter(q=>user[q]!==''&&LIFE[q][user[q]][1].some(t=>p.t.includes(t)));
  const notes=traits.map(q=>LIFE[q][user[q]][0]);
  if(user.c!==''&&p.c==user.c)notes.push(COLOR[p.c]+'色系');
@@ -76,17 +79,25 @@ function explanation(r){
  return [...notes,...p.t.map(t=>TYPE[t]+'屬性'),SHAPE[p.s]].slice(0,2).join(' · ');
 
 }
-function resultsList(k){
+function resultsList(k,rows,user){
  const rest=el('div');rest.id='rest';
- last.forEach((r,i)=>{
+ rows.forEach((r,i)=>{
    const b=button('',()=>{show(i);$('res').scrollIntoView()});
    b.setAttribute('aria-pressed',i===k);
-   b.append(el('small','rank',String(i+1).padStart(2,'0')),art(r.p),el('span','',el('strong','',r.p.n),el('small','',explanation(r))),el('b','',Math.round(r.v*100)+'%'));
+   b.append(el('small','rank',String(i+1).padStart(2,'0')),art(r.p),el('span','',el('strong','',r.p.n),el('small','',explanation(r,user))),el('b','',Math.round(r.v*100)+'%'));
    rest.append(b);
  });
  return rest;
 }
-function enhanceResult(p,k){
+const mobileResults=matchMedia('(max-width:900px)');
+function placeBond(){
+ const card=document.querySelector('.cols .bond');
+ if(!card)return;
+ if(mobileResults.matches)$('res').prepend(card);
+ else $('f').after(card);
+}
+mobileResults.addEventListener('change',placeBond);
+function enhanceResult(p,k,user,first,math){
  const profile=$('res').querySelector('.profile');
  const id=p.t[0],glyph=['','●','◆','〰','◌','⬟','⬢','✧','☾','✦','♨','○','❧','ϟ','◎','❄','✴','☽','✧'][id];
  const layer=el('div','motif element'+id);
@@ -111,21 +122,26 @@ function enhanceResult(p,k){
    $('reset').click();$('f').scrollIntoView();$('h').focus({preventScroll:true});
  },'retryMatch');
  retry.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6M3.4 10a9 9 0 1 1 .7 6"/></svg>');
- const read=character(p,user),options=el('div','resultBar',fav(p),button('圖鑑詳情',()=>detail(p)),retry);
+ const read=character(p,user),options=el('div','resultBar',fav(p,active?partnerIdentity:identity),button('圖鑑詳情',()=>detail(p)),retry);
  const summary=el('div','traits',el('strong','',read.title),el('p','',read.text));
  if($('tone').value==='lucky')summary.append(el('small','sub',p.shiny?'隨機邂逅成功！這次是異色。':'這次是一般色，再配對一次試試！'));
  if(user.p===''&&user.social===''&&user.d==='')summary.append(el('small','sub','靈感來自這隻寶可夢最突出的能力。'));
- if(duo)profile.after(comparePanel(p,duo.p));
+ if(duo){
+   const compare=comparePanel(first.p,duo.p);
+   compare.classList.add('extra','card');
+   $('f').after(compare);placeBond();
+ }
  profile.after(options,summary);
  const share=$('res').querySelector('.sharePanel'),refs=$('res').querySelector('.references');
  const tools=el('div','resultTools',share.querySelector('.quickShare'),refs.querySelector('.languages'),share.querySelector('.shareDialog'));
  share.remove();
  options.after(tools);
- const more=el('details','fold analysisFold',el('summary','','配對細節'));
- more.open=true;
+ const more=el('details','fold analysisFold',el('summary','',duo?(active?'第二位':'第一位')+'的配對分析':'配對分析'));
+ more.open=false;
  while(summary.nextElementSibling && summary.nextElementSibling!==refs)more.append(summary.nextElementSibling);
- refs.before(more);
- if(duo)profile.after($('res').querySelector('.bond'));
+ tools.after(more);
+ more.append(math);
+ profile.append(modeButton());
 }
 function clearResult(){
  document.querySelectorAll('.extra').forEach(e=>e.remove());

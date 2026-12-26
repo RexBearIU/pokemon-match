@@ -34,25 +34,48 @@ async function isolatePerson(img){
    const {width,height}=canvas;
    const pixels=ctx.getImageData(0,0,width,height);
    const details=[1,4].map(()=>ctx.createImageData(width,height));
-   let kept=0;
+   let kept=0,skin=0,hair=0;
    for(let i=0;i<width*height;i++){
      let category=0;
      for(let j=1;j<fields.length;j++)if(fields[j][i]>fields[category][i])category=j;
-     if(!category||fields[category][i]<.6){pixels.data[4*i+3]=0;continue}
-     kept++;
+     if(!category||fields[category][i]<.7){pixels.data[4*i+3]=0;continue}
+     kept++;if(category===3)skin++;if(category===1)hair++;
      if(category===1||category===4)details[category===1?0:1].data.set(pixels.data.subarray(i*4,i*4+4),i*4);
    }
-   if(kept<.015*width*height)return null;
+   if(kept<.025*width*height||skin<.006*kept&&hair<.045*kept)return null;
    ctx.putImageData(pixels,0,0);
    canvas.regions=details.map(data=>{const a=document.createElement('canvas');a.width=width;a.height=height;a.getContext('2d').putImageData(data,0,0);return a});
    return canvas;
  }finally{result.close()}
 }
-function regions(cutout,geometry,data){
+// Select a connected foreground region after cropping so dragging can change the subject.
+function centeredRegion(ctx){
+ const img=ctx.getImageData(0,0,320,320),px=img.data;
+ const seen=new Int32Array(320*320),queue=new Int32Array(seen.length);
+ let best=0,weight=0,label=0;
+ for(let i=0;i<seen.length;i++){
+   if(seen[i]||px[i*4+3]<128)continue;
+   seen[i]=++label;queue[0]=i;
+   let size=1,score=0;
+   for(let j=0;j<size;j++){
+     const k=queue[j],x=k%320,y=(k/320)|0;
+     score+=Math.max(0,1-((x-160)**2+(y-160)**2)/25600)**2;
+     for(const l of [k-320,k+320,x?k-1:-1,x<319?k+1:-1]){
+       if(l>=0&&l<seen.length&&!seen[l]&&px[l*4+3]>=128){queue[size++]=l;seen[l]=label}
+     }
+   }
+   if(score>weight){best=label;weight=score}
+ }
+ for(let i=0;i<seen.length;i++)if(!best||weight<600||seen[i]!==best)px[i*4+3]=0;
+ ctx.putImageData(img,0,0);
+}
+function regions(cutout,geometry,data,mask){
  const a=document.createElement('canvas');a.width=a.height=320;
  const ctx=a.getContext('2d',{willReadFrequently:true});
  const [hair,clothes]=cutout.regions.map(src=>{
    ctx.clearRect(0,0,320,320);ctx.drawImage(src,...geometry);
+   ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,0,0);
+   ctx.globalCompositeOperation='source-over';
    return describePhoto(a,true);
  });
  data.hair=hair;data.clothes=clothes;

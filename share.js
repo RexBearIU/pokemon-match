@@ -12,6 +12,20 @@ for(const name of ['dragover','drop'])window.addEventListener(name,e=>{
  e.preventDefault();
  if(name==='dragover')e.dataTransfer.dropEffect='none';
 });
+let pasteTarget='';
+document.addEventListener('paste',event=>{
+ if(document.querySelector('dialog[open]')||!$('f').getClientRects().length)return;
+ const images=Array.from(event.clipboardData?.files||[]).filter(f=>f.type.startsWith('image/'));
+ if(!images.length)return;
+ event.preventDefault();
+ const inside=event.target.closest?.('#partner');
+ const firstField=event.target.closest?.('#h,#w');
+ const prefix=paired&&(inside||(!firstField&&pasteTarget))?'b':'';
+ if(prefix)$('partner').open=true;
+ if(images.length>1){$(prefix+'photoMsg').textContent='一次請貼上一張照片。';return}
+ (prefix?partnerIdentity:identity).receive(images[0]);
+ $(prefix+'upload').scrollIntoView({block:'nearest'});
+});
 function setupIdentity(identity,prefix){
  const $=key=>document.getElementById(key==='f'?key:prefix+key);
  const field=$('ig'),picker=$('photo'),thumb=$('avatar'),message=$('photoMsg'),link=$('igLink'),zoom=$('zoom');
@@ -60,13 +74,13 @@ function setupIdentity(identity,prefix){
    const active=identity.avatar&&$('usePhoto').checked;
    preview.parentElement.hidden=!active;
    context.clearRect(0,0,320,320);
-   if(active&&only.checked&&cutout)context.drawImage(cutout,...geometry);
+   if(active&&only.checked&&cutout){context.drawImage(cutout,...geometry);centeredRegion(context)}
    if(active&&!only.checked)context.drawImage(thumb,0,0);
    const data=active?describePhoto(preview,true):null;
    identity.features=data;preview.hidden=!data;
-   const note=phase==='pending'?'正在分析髮色和服裝…':phase==='failed'?'人物分割無法使用。':cutout?'裁切範圍內沒有人物。':'未偵測到人物。';
-   $('palette').textContent=data?'採樣色調 · '+palette(data)+'（占 60%）':!active?'':note+(phase==='pending'?'':'照片暫不計分。取消「只分析人物」即可改用整張裁切照。');
-   if(data&&only.checked&&cutout)$('palette').textContent=regions(cutout,geometry,data)+' · 照片占 60%';
+   const note=phase==='pending'?'正在分析髮色和服裝…':phase==='failed'?'人物分割無法使用。':cutout?'裁切範圍內沒有人物。':'未能確認人物，請換一張清晰的單人照。';
+   $('palette').textContent=data?'採樣色調 · '+palette(data)+'（占 60%）':!active?'':note+(phase==='pending'?'':'照片暫不計分。取消「優先分析中央人物」即可改用整張裁切照。');
+   if(data&&only.checked&&cutout)$('palette').textContent=regions(cutout,geometry,data,preview)+' · 照片占 60%';
    clearTimeout(timer);
    if(last.length&&(!prefix||paired))timer=setTimeout(()=>{if(last.length&&(!prefix||paired))rankMatches()},120);
  }
@@ -104,11 +118,22 @@ function setupIdentity(identity,prefix){
    x=drag[2]+(e.clientX-drag[0])*ratio;y=drag[3]+(e.clientY-drag[1])*ratio;render();
  };
  const zone=box.closest('.identity');
- const hint=el('span','dropHint','或將照片拖到這裡');
+ const prompt='拖曳圖片或按 Ctrl + V 貼上';
+ const hint=el('span','dropHint',prompt);
+ identity.receive=loadPhoto;
+ zone.tabIndex=0;zone.setAttribute('aria-label',(prefix?'第二位':'第一位')+'照片，按 Ctrl + V 貼上');
+ function target(){
+   pasteTarget=prefix;
+   document.querySelectorAll('.identity').forEach(node=>node.classList.toggle('pasteHere',node===zone));
+ }
+ zone.addEventListener('focusin',target);zone.addEventListener('pointerdown',target);
+ zone.onkeydown=e=>{if(e.target===zone&&e.key==='Enter'){e.preventDefault();picker.click()}};
+ $('f').addEventListener('reset',()=>{pasteTarget='';zone.classList.remove('pasteHere')});
+
  zone.append(hint);
  function highlight(active){
    zone.classList.toggle('dropActive',active);
-   hint.textContent=active?(source?'放開以更換照片':'放開以上傳照片'):'或將照片拖到這裡';
+   hint.textContent=active?(source?'放開以更換照片':'放開以上傳照片'):prompt;
  }
  for(const name of ['dragenter','dragover'])zone.addEventListener(name,e=>{
    if(!fileDrag(e))return;
@@ -128,6 +153,7 @@ function setupIdentity(identity,prefix){
    if(file)loadPhoto(file);
  };
  async function loadPhoto(file){
+   target();
    if(!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size>12*1024*1024){message.textContent='請選擇 12 MB 以內的 JPG、PNG 或 WebP 圖片。';return}
    const id=++version;loading=true;busy();const url=URL.createObjectURL(file);
    message.textContent='正在讀取照片…';
@@ -267,7 +293,7 @@ async function resultPNG(p,v,trainer,illustrated){
   const sky=c.createLinearGradient(60,0,1060,h);
   sky.addColorStop(0,'#10224b');sky.addColorStop(.37,tone);sky.addColorStop(.76,TC[p.t[1]]||'#3969c7');sky.addColorStop(1,'#101b3b');
   rect(0,0,1080,h,0,sky);
-  const base=h-422-offset,center=(base+138+offset)/2;
+  const base=h-422-offset;let center=(base+138+offset)/2;
   for(let i=0;i<19;i++){
     c.save();c.translate(540,center);c.rotate(i*2*Math.PI/19);
     c.fillStyle='#ffffff0f';c.beginPath();c.moveTo(0,0);c.lineTo(1220,-100);c.lineTo(1220,100);c.fill();c.restore();
@@ -296,8 +322,15 @@ async function resultPNG(p,v,trainer,illustrated){
     c.drawImage(source,x-d,center-d,d*2,d*2);c.restore();
   }
   if(avatar){
-    coin(293,Math.min(194,radius),avatar,true);coin(787,Math.min(194,radius),img,false);
-    label('×',540,center+23,72,white);
+    if(story){
+      const mid=center-55;
+      const prev=center;center=mid-226;coin(540,185,avatar,true);
+      center=mid+222;coin(540,213,img,false);center=prev;
+      label('×',540,mid+4,48,white);
+    }else{
+      coin(293,Math.min(194,radius),avatar,true);coin(787,Math.min(194,radius),img,false);
+      label('×',540,center+23,72,white);
+    }
   }else coin(540,radius,img,false);
   for(const [x,y] of [[127,center-195],[946,center+175],[827,center-204],[230,center+191]])label('✦',x,y,51,'#ffe889');
   const special=[p.shiny?'異色':'',kinds[p.kind]||'',p.r===1?'傳說':p.r===2?'幻之寶可夢':''].filter(Boolean).join(' · ');
@@ -320,7 +353,7 @@ async function resultPNG(p,v,trainer,illustrated){
 function shareControls(p,v,trainer){
   const group=el('div','share'),row=el('div','actions'),status=el('span','feedback');
   const settings=el('div','shareSettings');
-  const toggle=el('summary','','尺寸、IG 與隱私設定（選填）');
+  const toggle=el('summary','','IG 與隱私設定（選填）');
   const panel=el('details','previewOptions',toggle,group);
   const socials=duo?[identity.social,partnerIdentity.social]:[identity.social];
   socials.forEach((node,i)=>{
@@ -346,7 +379,7 @@ function shareControls(p,v,trainer){
   $('showPhoto').onchange=()=>{$('shareAvatar').checked=$('showPhoto').checked};
   $('bshowPhoto').onchange=()=>{if($('shareAvatar2'))$('shareAvatar2').checked=$('bshowPhoto').checked};
   ratio.value=sharePrefs.ratio;ratio.onchange=()=>sharePrefs.ratio=ratio.value;
-  settings.append(el('label','sizeLabel','圖片尺寸',ratio),...socials,el('strong','','分享卡顯示內容'),options);
+  settings.append(...socials,el('strong','','分享卡顯示內容'),options);
   if(identity.avatar||(duo&&partnerIdentity.avatar))settings.append(el('p','notice','照片會保留背景。勾選「完整原照」會顯示裁切範圍外的內容，分享前請先預覽。'));
   status.setAttribute('role','status');
   const filename=duo?p.n+'-'+duo.p.n+'-雙人契合度.png':p.n+'-配對結果.png';
@@ -365,7 +398,7 @@ function shareControls(p,v,trainer){
           await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
           status.textContent='已複製分享卡，可直接貼上。';
         }else if(kind==='save'){
-          const a=el('a');a.href=URL.createObjectURL(png);a.download=filename;
+          const a=el('a');a.href=URL.createObjectURL(png);a.download=filename.replace('.png','-1080x'+img.naturalHeight+'.png');
           document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
           status.textContent='已開始下載 PNG 圖片';
         }else{
@@ -381,7 +414,7 @@ function shareControls(p,v,trainer){
   }
   action('複製','M8 8H21V21H8ZM4 16H3V3H16V4','copy');
   action('下載','M12 3V15M7 10L12 15 17 10M3 16V21H21V16','save');
-  if(native)action('系統分享','M12 15V3M7 8L12 3 17 8M5 11H3V21H21V11H19','native');
+  if(native)action('分享','M12 15V3M7 8L12 3 17 8M5 11H3V21H21V11H19','native');
 
   const primary=el('button','quickShare','預覽分享卡');
   primary.type='button';primary.setAttribute('aria-haspopup','dialog');
@@ -389,11 +422,14 @@ function shareControls(p,v,trainer){
   const title=el('strong','',duo?'雙人分享卡預覽':'分享卡預覽');
   const img=new Image();img.alt='配對分享圖預覽';
   group.append(settings);
-  const dialog=el('dialog','shareDialog',el('div','previewTitle',title,close),img,panel,status,row);
+  const styleSwitch=modeButton(),dimensions=el('small','dimensions');
+  const dialog=el('dialog','shareDialog',el('div','previewTitle',title,close),el('div','previewFormats',ratio,styleSwitch),img,dimensions,panel,status,row);
+  styleSwitch.addEventListener('stylechange',refresh);
+  ratio.onchange=()=>{sharePrefs.ratio=ratio.value;refresh()};
   dialog.setAttribute('aria-label','分享卡預覽');
   let ready=null,version=0,timer,url;
   function resetPreview(){
-    clearTimeout(timer);version++;ready=null;
+    clearTimeout(timer);version++;ready=null;dimensions.textContent='';
     row.hidden=true;
     for(const b of row.children)b.disabled=true;
     img.hidden=true;img.removeAttribute('src');
@@ -412,6 +448,7 @@ function shareControls(p,v,trainer){
         await img.decode();
         if(current!==version||!dialog.open)return;
         img.hidden=false;status.textContent='';
+        dimensions.textContent=img.naturalWidth+' × '+img.naturalHeight+' px';
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         if(current!==version||!dialog.open)return;
         ready=blob;row.hidden=false;

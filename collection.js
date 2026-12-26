@@ -3,7 +3,8 @@ function stored(key){
  try{const value=JSON.parse(localStorage.getItem(key));return Array.isArray(value)?value:[]}catch{return []}
 }
 const stars=new Set(stored('pm-stars').filter(id=>book.has(id)));
-let records=stored('pm-log').filter(r=>r&&book.has(r.id));
+let records=stored('pm-log').filter(r=>r&&book.has(r.id)).slice(0,10);
+if(stored('pm-log').length>10)persist();
 function persist(){
  try{localStorage.setItem('pm-stars',JSON.stringify([...stars]));localStorage.setItem('pm-log',JSON.stringify(records))}
  catch{$('storageHelp').textContent='瀏覽器已停用儲存，本次資料只能暫時保留。'}
@@ -11,9 +12,24 @@ function persist(){
 function button(text,click,cls=''){
  const b=el('button',cls,text);b.type='button';b.onclick=click;return b;
 }
-function fav(p){
+function removeSavedPhoto(id){
+ try{localStorage.removeItem('pm-photo-'+id)}catch{}
+}
+function savedPhoto(id){
+ try{const src=localStorage.getItem('pm-photo-'+id);return src?.startsWith('data:image/jpeg;base64,')?src:null}catch{return null}
+}
+function fav(p,trainer){
  const b=button('',()=>{
-   stars.has(p.id)?stars.delete(p.id):stars.add(p.id);
+   if(stars.has(p.id)){stars.delete(p.id);removeSavedPhoto(p.id)}
+   else{
+     stars.add(p.id);
+     if(trainer?.avatar&&confirm('要一起保存裁切後的大頭貼嗎？只存於此瀏覽器，使用同一個瀏覽器的人也能看到。取消則只收藏寶可夢。')){
+       const small=el('canvas');small.width=small.height=160;
+       const ctx=small.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,160,160);ctx.beginPath();ctx.arc(80,80,80,0,2*Math.PI);ctx.clip();ctx.drawImage(trainer.avatar,0,0,160,160);
+       try{localStorage.setItem('pm-photo-'+p.id,small.toDataURL('image/jpeg',.83))}
+       catch{alert('瀏覽器空間不足或停用儲存，無法保存照片。')}
+     }
+   }
    persist();document.querySelectorAll('[data-fav="'+p.id+'"]').forEach(refreshFav);
    if(!$('shelf').hidden)renderShelf();
  },'fav');
@@ -27,11 +43,17 @@ function refreshFav(b){
 function recordMatch(){
  const row={id:last[0].p.id,score:Math.round(last[0].v*100),time:Date.now()};
  if(duo){row.partner=duo.p.id;row.bond=bond(last[0].p,duo.p).score}
- records.unshift(row);records=records.slice(0,50);persist();
+ records.unshift(row);records=records.slice(0,10);persist();
 }
 function renderShelf(){
  $('savedTitle').textContent='我的收藏（'+stars.size+'）';
  $('savedGrid').replaceChildren(...Array.from(stars,id=>tile(book.get(id))));
+ for(const card of $('savedGrid').children){
+   const id=card.querySelector('[data-fav]').dataset.fav,src=savedPhoto(id);
+   if(!src)continue;
+   const avatar=new Image();avatar.src=src;avatar.alt='收藏的大頭貼';
+   card.append(el('div','savedFace',avatar,button('移除照片',()=>{removeSavedPhoto(id);renderShelf()})));
+ }
  if(!stars.size)$('savedGrid').append(el('p','empty','點選圖鑑或配對結果上的星號，就能收藏寶可夢。'));
  $('logList').replaceChildren(...records.map(r=>{
    const p=book.get(r.id),q=book.get(r.partner);
@@ -88,8 +110,9 @@ function setupBook(){
  $('homeLink').onclick=e=>{
    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
    e.preventDefault();
+   $('reset').click();
+   $('q').value='';$('ft').selectedIndex=$('so').selectedIndex=$('dexForm').selectedIndex=$('dexTone').selectedIndex=0;lim=60;
    goPage('quiz');
-   if($('res').classList.contains('on'))setEditing(true);
    window.scrollTo(0,0);
  };
  for(const id of ['quiz','dex','journal'])$(id).onclick=()=>goPage(id);

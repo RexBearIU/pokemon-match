@@ -1,0 +1,130 @@
+/* Field guide */
+:root{--ac:light-dark(#1253ad,#93caff);--ink:light-dark(#112e4e,#f3f7ff);--sub:light-dark(#526984,#b4cada);--line:light-dark(#cddde7,#364f69);--field:light-dark(#f5f9fc,#182e44);--soft:light-dark(#e8f3fa,#253c55);--card:light-dark(#fff,#12273b);--bg:light-dark(#e6f3f6,#0d1f32)}
+body{background:var(--bg);isolation:isolate}
+body:before{content:"";pointer-events:none;position:fixed;inset:0;z-index:-1;background:url('terrain.svg') center bottom/cover no-repeat;opacity:.72}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(180deg,transparent 55%,light-dark(#e4f6f512,#05182eb0))}
+nav{box-shadow:none;border-bottom:1px solid var(--line)}
+nav .wrap,main,header .wrap{max-width:1190px}
+nav strong{font-size:21px;letter-spacing:.03em}
+nav .ball{font-size:32px}
+nav button[aria-pressed=true]{background:none;box-shadow:inset 0 -3px var(--ac);border-radius:0;color:var(--ac)}
+nav button:not(#night){padding-inline:15px}
+header:before{background:linear-gradient(90deg,#00387ee0,#0b5495ad 34%,#04549105 70%)}
+header .intro h1{filter:none;-webkit-text-stroke:0;letter-spacing:.015em;text-shadow:0 3px 7px #05347044;transform:none}
+header p{font-weight:600;letter-spacing:.025em;text-shadow:none}
+header .trio i{display:none}
+header .trio img{filter:drop-shadow(0 12px 8px #09384a40)}
+.card{border:1px solid light-dark(#d6e3ee,#344d65);border-radius:18px;box-shadow:0 10px 28px #0839540d,0 2px 4px #092d5010}
+h2,h3{letter-spacing:.015em}
+.card h2 em{background:none;box-shadow:none;color:var(--ac);width:24px;height:26px}
+.card h2{font-size:20px}
+#f .switches{border-radius:12px;background:var(--field);border:1px solid var(--line);padding:3px;margin-bottom:20px}
+#f .switches button{border-radius:9px;font-size:16px}
+#f .switches button[aria-pressed=true]{color:#fff;background:#124d91;box-shadow:none}
+#f .identity{background:var(--field);border-radius:12px}
+#f .avatarBox.vacant{border:1px solid var(--line);width:64px;height:64px}
+#f .go{background:#dc233d;box-shadow:0 3px 0 #a40e25;border-radius:12px}
+#f .go:hover{background:#c91a30}
+#f input,#f select{border-width:1px;border-radius:10px}
+#f .identity.pasteHere,#f .identity:focus-visible{outline:2px solid var(--ac)}
+#f .dropHint{font-size:14px}
+#res:not(.on){background:radial-gradient(ellipse at 50% 42%,light-dark(#caeffa,#154568),var(--card) 75%)}
+#res .stage:after{border:1px dashed #348dcc7a}
+#res .stage:before{border-color:#66b5dc70;box-shadow:0 0 0 21px #6fc8eb12,0 0 0 47px #47a5de08}
+#res .pad{opacity:.65}
+#res .motif{opacity:.32}
+#res .traits{background:none;padding:6px 0 0}
+#res .traits p{font-size:16px}
+body:has(#night) .traits small{font-size:14px}
+#res .analysisFold>summary{color:var(--ac);font-size:17px;min-height:40px;line-height:40px}
+#res .analysisFold{padding:6px 0}
+#res .profile:has(.artMode){padding-bottom:50px}
+.artMode{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--card)}
+.artMode button,.shareDialog .artMode button{margin:0;width:auto;min-height:30px;color:var(--sub);border:none;background:none;font-size:14px;font-weight:700;border-radius:7px;white-space:nowrap;padding:4px 10px}
+.artMode button[aria-pressed=true]{color:var(--ac);background:var(--soft)}
+.profile>.artMode{position:absolute;right:18px;bottom:12px;z-index:3}
+#catalog .artMode{margin-left:auto}
+#res.on .references{display:flex;justify-content:center;margin:0;border-top:1px solid var(--line);padding-top:12px}
+#res .bond{margin:0 0 18px;padding:0 0 14px;background:none;border-radius:0}
+#res .bond+.profile{margin-top:0;border-radius:14px}
+.bond .member{border:1px solid var(--line);background:var(--field);padding:10px}
+.bond .member[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ac);background:var(--soft)}
+.member:after{content:'查看結果';color:var(--ac);font-size:14px;font-weight:700}
+.member[aria-pressed=true]:after{content:'目前查看'}
+#res .bond p{font-size:14px;margin-top:8px}
+#res .resultBar{gap:8px}
+#res .resultBar button{border-radius:10px}
+#res .resultTools summary,#res .resultTools .quickShare{border-radius:10px}
+#res .shapeReport{margin:16px 0 8px;padding:14px;background:var(--field);border-radius:12px}
+.scaleRow{display:grid;align-items:center;grid-template-columns:5em 1fr 5em;gap:15px;margin:7px 0 14px;font-size:14px}
+.scaleRow small{text-align:right;font-size:14px}
+.ruler{height:5px;position:relative;background:var(--line);border-radius:8px}
+.ruler i{position:absolute;width:12px;height:12px;border:1px solid var(--card);border-radius:50%;background:#347aed;top:-7px;transform:translateX(-50%)}
+.ruler i+i{background:#ffbc16;top:0}
+.rawSize{font-size:14px;color:var(--sub)}
+#res .an{box-shadow:none;padding:14px;margin:14px 0}
+#res .an h2{font-size:17px}
+#res .photoBreakdown{margin-block:12px}
+#res .breakRow{grid-template-columns:4.5em minmax(0,1fr) 5em}
+#res .breakRow b{font-size:13px}
+.savedFace,.previewFormats{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.savedFace{padding:8px;border-top:1px solid var(--line)}
+.savedFace img{width:42px;height:42px;border-radius:50%}
+.savedFace button{font-size:14px;min-height:36px;padding:5px}
+.previewFormats{margin-bottom:10px}
+.previewFormats select{font-size:14px;height:40px;min-height:40px;margin:0;min-width:0;flex:1}
+.shareDialog .dimensions{display:block;margin-top:6px;font-size:14px;text-align:center;color:var(--sub)}
+.resultTools .shareDialog .actions button{flex:1 1 0;background:var(--field);color:var(--ac);border:1px solid var(--line);box-shadow:none}
+.resultTools .shareDialog .actions button:hover{background:var(--soft)}
+.resultTools .shareDialog .actions .native{order:3}
+.resultTools .shareDialog img:not([hidden]){max-height:45dvh;border-radius:7px}
+.resultTools .shareDialog .actions button.native{flex:1 1 0}
+@media(max-width:680px){
+ nav strong{font-size:16px}nav button:not(#night){padding-inline:5px}
+ header .intro h1{font-size:clamp(26px,7.3vw,35px)}
+ header .intro p{font-size:14px}
+ .resultTools .shareDialog .actions button.native{order:-1;background:var(--ac);color:var(--on)}
+ .previewFormats{flex-wrap:wrap}.previewFormats select{flex-basis:130px}
+ .shareDialog .artMode button{padding-inline:7px}
+ #res .profile:has(.artMode){padding:18px 16px 54px}
+ #res .bond .member{padding:6px 2px}
+ #res .bond .partners{gap:5px}
+ .scaleRow{gap:8px}
+ #res .resultBar{gap:4px}
+}
+@media(min-width:901px){
+ main{padding-inline:26px}header .wrap{height:clamp(248px,31vh,330px)}
+ #f .identity{display:grid;grid-template-columns:auto auto;gap:0 16px;align-content:center;justify-content:center;padding:20px}
+ #f .identity .avatarBox{grid-row:1/3}
+ #f .identity button{justify-self:start;padding:0;font-size:16px}
+ #f .identity .dropHint{align-self:start}
+ .cols:has(#res.on){grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr)}
+ .cols:has(#res.on) .inputColumn:has(#editMatch[aria-expanded=false]){top:20px}
+}
+
+.inputColumn .bond.card{background:var(--card);padding:16px;margin:0}
+.inputColumn .bond p{font-size:14px;text-wrap:pretty}
+.inputColumn .bond .member{border-radius:12px}
+.inputColumn .bond .member small{font-size:13px}
+.inputColumn .bond .partners b{font-size:30px}
+.inputColumn .bond .member .linkedPics{min-height:70px;height:70px}
+.inputColumn .bond .member img.thumb{max-width:72px;max-height:72px}
+.inputColumn .bond .member .pairFace{max-width:46px;max-height:46px}
+.cols:has(#res.on) .inputColumn:has(.bond){position:static}
+#res .analysisFold>summary{background:var(--field);border-radius:10px;padding:4px 14px}
+#res .traits small{display:block}
+@media(max-width:900px){
+ .inputColumn>.bond.extra{order:0}
+ .inputColumn>.ranking.extra{order:4}
+ .inputColumn .bond .partners{gap:4px}
+ .inputColumn .bond .member{padding:6px 2px}
+ .inputColumn .bond .partners b{font-size:26px}
+}
+@media(min-width:901px){
+ .cols:has(#res.on) .inputColumn:has(.bond) .ranking{position:sticky;top:15px}
+}
+html[data-theme=dark] body:before{opacity:.19}
+@media(prefers-color-scheme:dark){html:not([data-theme=light]) body:before{opacity:.19}}
+#res .bond.card{border:none;box-shadow:none}
+main>p.sub.small,main>.sourceInfo{color:var(--ink);font-size:14px}
+#res .profile .artMode button:focus-visible,.artMode button:focus-visible{outline:2px solid var(--ac)}
