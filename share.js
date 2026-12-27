@@ -21,8 +21,8 @@ document.addEventListener('paste',event=>{
  const inside=event.target.closest?.('#partner');
  const firstField=event.target.closest?.('#h,#w');
  if(directPartner()&&inside)return;
- const prefix=paired&&(inside||(!firstField&&pasteTarget))?'b':'';
- if(prefix)$('partner').open=true;
+ const prefix=paired&&!directPartner()&&(inside||(!firstField&&pasteTarget))?'b':'';
+
  if(images.length>1){$(prefix+'photoMsg').textContent='一次請貼上一張照片。';return}
  (prefix?partnerIdentity:identity).receive(images[0]);
  $(prefix+'upload').scrollIntoView({block:'nearest'});
@@ -51,7 +51,7 @@ function setupIdentity(identity,prefix){
    if(valid)link.href='https://www.instagram.com/'+match[1]+'/';
    else link.removeAttribute('href');
  }
- let cutout=null,phase='',loading=false;
+ let cutout=null,phase='',loading=false,adjusted=false;
  const preview=$('sample'),only=$('personOnly');
  const context=preview.getContext('2d');
  function busy(){
@@ -63,6 +63,14 @@ function setupIdentity(identity,prefix){
     const foreground=await isolatePerson(img);
     if(id!==version)return;
     cutout=foreground;phase=cutout?'ready':'empty';
+    if(cutout&&!adjusted&&only.checked&&$('usePhoto').checked){
+      const head=cutout.heads[0];
+      // Keep room below the face for clothing. Never move a manually edited crop.
+      const scale=Math.min(2.5,Math.max(1,.225/head.r));
+      zoom.value=String(Math.round(scale*20)/20);
+      const k=320*Number(zoom.value)/Math.min(img.width,img.height);
+      x=(.5-head.x)*k*img.width;y=(.5-head.y)*k*img.height-40;
+    }
    }catch(err){if(id!==version)return;phase='failed';console.warn('人物分割無法使用',err)}
    // A late segmentation must not replace results that use the full crop.
    if(only.checked&&$('usePhoto').checked)render();
@@ -72,6 +80,7 @@ function setupIdentity(identity,prefix){
  // Limit image drawing to the display refresh rate. Read pixels only at rest.
  function queueCrop(){
    if(!source)return;
+   adjusted=true;
    if(!cropFrame)cropFrame=requestAnimationFrame(()=>{cropFrame=0;drawCrop()});
    clearTimeout(cropTimer);
    cropTimer=setTimeout(commitCrop,130);
@@ -88,7 +97,7 @@ function setupIdentity(identity,prefix){
    const active=identity.avatar&&$('usePhoto').checked;
    preview.parentElement.hidden=!active;
    context.clearRect(0,0,320,320);
-   if(active&&only.checked&&cutout){context.drawImage(cutout,...geometry);centeredRegion(context)}
+   if(active&&only.checked&&cutout){context.drawImage(cutout,...geometry);centeredRegion(context,cutout.heads,geometry)}
    if(active&&!only.checked)context.drawImage(thumb,0,0);
    const data=active?describePhoto(preview,true):null;
    identity.features=data;preview.hidden=!data;
@@ -179,7 +188,7 @@ function setupIdentity(identity,prefix){
    try{
      const img=new Image();img.src=url;await img.decode();
      if(id!==version)return;
-     loading=false;cutout=null;phase='pending';source=img;x=y=0;zoom.value=1.05;render();message.textContent=identity.avatar?'':'裁切範圍內沒有可分析的圖片，請調整位置。';
+     loading=false;cutout=null;phase='pending';source=img;adjusted=false;x=y=0;zoom.value=1.05;render();message.textContent=identity.avatar?'':'裁切範圍內沒有可分析的圖片，請調整位置。';
      separate(img,id);
    }catch{if(id===version){loading=false;if(phase==='pending')phase='failed';syncPhoto();}if(id===version)message.textContent='無法讀取這張照片，請換一張圖片。'}
    finally{URL.revokeObjectURL(url)}

@@ -34,39 +34,86 @@ async function isolatePerson(img){
    const {width,height}=canvas;
    const pixels=ctx.getImageData(0,0,width,height);
    const details=[1,4].map(()=>ctx.createImageData(width,height));
-   let kept=0,skin=0,hair=0;
-   for(let i=0;i<width*height;i++){
-     let category=0;
-     for(let j=1;j<fields.length;j++)if(fields[j][i]>fields[category][i])category=j;
-     if(!category||fields[category][i]<.7){pixels.data[4*i+3]=0;continue}
-     kept++;if(category===3)skin++;if(category===1)hair++;
-     if(category===1||category===4)details[category===1?0:1].data.set(pixels.data.subarray(i*4,i*4+4),i*4);
+   // Foreground is the union of the body classes. A boundary between hair
+   // and skin can be confidently foreground even if neither class wins by 70%.
+   const heads=new Uint8Array(width*height);
+   let kept=0;
+   for(let i=0;i<heads.length;i++){
+     let category=1;
+     for(let j=2;j<fields.length;j++)if(fields[j][i]>fields[category][i])category=j;
+     const fg=1-fields[0][i];
+     if(fg<.65||pixels.data[4*i+3]<128){pixels.data[4*i+3]=0;continue}
+     kept++;
+     if(fields[3][i]+fields[1][i]>.65)heads[i]=1;
+     if((category===1||category===4)&&fields[category][i]>.52&&fg>.8)
+       details[category===1?0:1].data.set(pixels.data.subarray(i*4,i*4+4),i*4);
    }
-   if(kept<.025*width*height||skin<.006*kept&&hair<.045*kept)return null;
+   if(kept<.008*width*height)return null;
+   canvas.heads=headRegions(heads,width,height);
+   if(!canvas.heads.length)return null;
    ctx.putImageData(pixels,0,0);
    canvas.regions=details.map(data=>{const a=document.createElement('canvas');a.width=width;a.height=height;a.getContext('2d').putImageData(data,0,0);return a});
    return canvas;
  }finally{result.close()}
 }
-// Select a connected foreground region after cropping so dragging can change the subject.
-function centeredRegion(ctx){
- const img=ctx.getImageData(0,0,320,320),px=img.data;
- const seen=new Int32Array(320*320),queue=new Int32Array(seen.length);
- let best=0,weight=0,label=0;
- for(let i=0;i<seen.length;i++){
-   if(seen[i]||px[i*4+3]<128)continue;
-   seen[i]=++label;queue[0]=i;
-   let size=1,score=0;
-   for(let j=0;j<size;j++){
-     const k=queue[j],x=k%320,y=(k/320)|0;
-     score+=Math.max(0,1-((x-160)**2+(y-160)**2)/25600)**2;
-     for(const l of [k-320,k+320,x?k-1:-1,x<319?k+1:-1]){
-       if(l>=0&&l<seen.length&&!seen[l]&&px[l*4+3]>=128){queue[size++]=l;seen[l]=label}
+// Connected regions use four neighbours and never wrap across image rows.
+function components(width,height,inside,visit){
+ const labels=new Int32Array(width*height),q=new Int32Array(labels.length);
+ let id=0;
+ for(let i=0;i<labels.length;i++){
+   if(labels[i]||!inside(i))continue;
+   labels[i]=++id;q[0]=i;
+   let n=1;
+   for(let j=0;j<n;j++){
+     const k=q[j],x=k%width;
+     for(const l of [k-width,k+width,x?k-1:-1,x<width-1?k+1:-1]){
+       if(l>=0&&l<labels.length&&!labels[l]&&inside(l)){q[n++]=l;labels[l]=id}
      }
    }
-   if(score>weight){best=label;weight=score}
+   visit(id,q,n);
  }
- for(let i=0;i<seen.length;i++)if(!best||weight<600||seen[i]!==best)px[i*4+3]=0;
+ return labels;
+}
+function headRegions(mask,w,h){
+ const heads=[];
+ components(w,h,i=>mask[i],(_,q,n)=>{
+   if(n<Math.max(30,w*h*.001))return;
+   let x=0,y=0;
+   for(let j=0;j<n;j++){x+=q[j]%w;y+=Math.floor(q[j]/w)}
+   x/=n*w;y/=n*h;
+   heads.push({x,y,r:Math.sqrt(n/Math.PI)/Math.min(w,h),
+     priority:Math.sqrt(n)/(1+8*((x-.5)**2+(y-.4)**2))});
+ });
+ return heads.sort((a,b)=>b.priority-a.priority).slice(0,8);
+}
+// Use the chosen head to anchor a connected subject, even on a crowded background.
+function centeredRegion(ctx,heads,geometry){
+ const [x0,y0,w,h]=geometry;
+ const points=heads.map(a=>({x:x0+a.x*w,y:y0+a.y*h,r:a.r*Math.min(w,h)}))
+   .filter(a=>Math.hypot(a.x-160,a.y-160)<165+a.r);
+ const distance=a=>Math.hypot(a.x-160,a.y-130)/(65+a.r);
+ points.sort((a,b)=>distance(a)-distance(b));
+ const head=points[0];
+ if(!head){ctx.clearRect(0,0,320,320);return}
+ const img=ctx.getImageData(0,0,320,320),px=img.data;
+ const others=points.slice(1).filter(b=>Math.hypot(head.x-b.x,head.y-b.y)>1.3*(head.r+b.r)&&b.r>head.r*.4);
+ let best=0,weight=0;
+ const labels=components(320,320,i=>{
+   if(px[i*4+3]<128)return false;
+   const x=i%320,y=Math.floor(i/320);
+   if((x-160)**2+(y-160)**2>25600)return false;
+   const cost=a=>(x-a.x)**2+(y-a.y)**2*(y > a.y ? .16 : 1);
+   return !others.some(b=>cost(b)<cost(head));
+ },(id,q,n)=>{
+   let score=0;
+   for(let j=0;j<n;j++){
+     const x=q[j]%320,y=Math.floor(q[j]/320);
+     const d=((x-head.x)**2+(y-head.y)**2)/Math.max(400,head.r**2);
+     score+=1/(1+d*d);
+   }
+   if(n>=500&&score>weight){best=id;weight=score}
+ });
+ for(let i=0;i<labels.length;i++)if(!best||weight<55||labels[i]!==best)px[i*4+3]=0;
  ctx.putImageData(img,0,0);
 }
 function regions(cutout,geometry,data,mask){

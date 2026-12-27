@@ -1,7 +1,7 @@
 let duo=null,second=null,paired=false;
 function answers(prefix=''){
  const value=id=>$(prefix+id).value;
- const u={h:+value('h')/100,w:+value('w')};
+ const u={h:+value('h')/100,w:+value('w'),tone:value('tone'),evolution:value('evolution')};
  for(const key of ['c','p',...Object.keys(LIFE)])u[key]=value(key);
  return u;
 }
@@ -20,13 +20,13 @@ function shuffleExamples(){
 const compactGuess=matchMedia('(max-width:900px)');
 function positionGuess(){
  const panel=$('mystery');
- if(compactGuess.matches)$('err').before(panel);
+ if(paired||compactGuess.matches)$('err').before(panel);
  else $('res').before(panel);
 }
 function draft(prefix){
  const u=answers(prefix),index=prefix?1:0;
  u.photo=(index?partnerIdentity:identity).features;
- if($('tone').value==='lucky')u.roll=rolls[index]??=(Math.random()<1/16?'shiny':'normal');
+ if(u.tone==='lucky')u.roll=rolls[index]??=(Math.random()<1/16?'shiny':'normal');
  return u;
 }
 function updateGuess(){
@@ -83,6 +83,7 @@ function directPartner(){return paired&&chooseMode}
 function setupPicker(){
  const switches=el('div','switches partnerMode');
  const custom=button('填寫資料',()=>setMode(false)),direct=button('自選寶可夢',()=>setMode(true));
+ switches.setAttribute('role','group');switches.setAttribute('aria-label','第二位配對方式');
  switches.append(custom,direct);
  const panel=el('div','partnerPicker'),query=el('input'),choices=el('div','pickList'),note=el('small','sub');
  panel.id='partnerPicker';query.id='partnerSearch';query.type='search';query.placeholder='輸入名稱或圖鑑編號';
@@ -91,11 +92,12 @@ function setupPicker(){
  const more=button('顯示更多',()=>{limit+=12;render()});
  let limit=6;
  panel.append(query,note,choices,more);
- $('partnerFields').before(switches,panel);
+ $('partnerTitle').append(switches);
+ $('partnerFields').before(panel);
  function setMode(on){
    chooseMode=on;pasteTarget='';
    direct.setAttribute('aria-pressed',on);custom.setAttribute('aria-pressed',!on);
-   panel.hidden=!on;$('partnerFields').hidden=on;$('secondPrefs').hidden=!paired||on;
+   panel.hidden=!on;$('partnerFields').hidden=on;
    $('err').textContent='';updateBusy();previewDraft();
    if(on)render();
  }
@@ -142,7 +144,7 @@ function setupDuo(){
    $('solo').setAttribute('aria-pressed',!paired);$('together').setAttribute('aria-pressed',paired);
    $('submitLabel').textContent=paired?'看看契合度':'開始配對';
    $('firstTitle').textContent=paired?'第一位訓練家':'訓練家資料';
-   $('partner').open=paired;$('secondPrefs').hidden=!paired||chooseMode; $('prefTitle').textContent=paired?'第一位的生活與性格':'生活與性格';
+   $('f').classList.toggle('dual',paired);positionGuess();
    updateBusy();
    if(last.length){stopOpening();last=[];second=duo=null;clearResult()}
    previewDraft(false);
@@ -162,7 +164,7 @@ function comparePanel(a,b){
  const member=(m,profile,score,name)=>{
    const i=profile===identity?0:1;
    const manual=i&&second.chosen;
-   const item=button('',()=>{if(manual){detail(m);return}active=i;show(selected[i]);$('res').scrollIntoView({block:'start'})},'member');
+   const item=button('',()=>{if(manual){detail(m);return}if(i!==active)switchResult(i,selected[i],item,'.member',i)},'member');
    item.setAttribute('aria-pressed',i===active);item.setAttribute('aria-label','查看'+name+'的配對結果');
    const pair=el('span','linkedPics');
    if(manual){
@@ -170,9 +172,7 @@ function comparePanel(a,b){
      item.setAttribute('aria-label','查看'+m.n+'圖鑑');
    }
    if(!manual&&profile.avatar){
-     const crop=el('canvas','pairFace');crop.width=crop.height=160;
-     crop.getContext('2d').drawImage(profile.avatar,0,0,160,160);
-     pair.append(crop);
+     pair.append(trainerPhoto(profile,'pairFace',name));
    }
    pair.append(art(m));item.append(el('small','',name),pair,el('strong','',m.n),el('small','',manual?'自選寶可夢':'相似度 '+Math.round(score*100)+'%'));
    return item
@@ -203,10 +203,24 @@ function explanation(r,user){
  return [...notes,...p.t.map(t=>TYPE[t]+'屬性'),SHAPE[p.s]].slice(0,2).join(' · ');
 
 }
+// In-place result navigation preserves the control's viewport position and focus.
+function switchResult(member,rank,trigger,selector,index){
+ const y=trigger.getBoundingClientRect().top;
+ const expanded=document.querySelector('.analysisFold')?.open;
+ const explain=document.querySelector('.bond details')?.open;
+ active=member;
+ show(rank);
+ document.querySelector('.analysisFold').open=!!expanded;
+ const details=document.querySelector('.bond details');
+ if(details)details.open=!!explain;
+ const next=document.querySelectorAll(selector)[index];
+ next.focus({preventScroll:true});
+ window.scrollBy({top:next.getBoundingClientRect().top-y,behavior:'instant'});
+}
 function resultsList(k,rows,user){
  const rest=el('div');rest.id='rest';
  rows.forEach((r,i)=>{
-   const b=button('',()=>{show(i);$('res').scrollIntoView()});
+   const b=button('',()=>{switchResult(active,i,b,'#rest button',i)});
    b.setAttribute('aria-pressed',i===k);
    b.append(el('small','rank',String(i+1).padStart(2,'0')),art(r.p),el('span','',el('strong','',r.p.n),el('small','',explanation(r,user))),el('b','',Math.round(r.v*100)+'%'));
    rest.append(b);
@@ -232,6 +246,7 @@ function enhanceResult(p,k,user,first,math){
    layer.append(dot);
  }
  profile.append(layer);
+ if(!duo&&identity.avatar)profile.querySelector('h2').prepend(trainerPhoto(identity,'resultFace','你的'));
  profile.classList.toggle('foil',!!p.shiny);
  profile.style.setProperty('--light',TC[p.t[1]||((id+5)%18+1)]);
  const retry=button('重新測驗',()=>{
@@ -240,7 +255,7 @@ function enhanceResult(p,k,user,first,math){
  retry.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6M3.4 10a9 9 0 1 1 .7 6"/></svg>');
  const read=character(p,user),options=el('div','resultBar',fav(p,active?partnerIdentity:identity),button('圖鑑詳情',()=>detail(p)),retry);
  const summary=el('div','traits',el('strong','',read.title),el('p','',read.text));
- if($('tone').value==='lucky')summary.append(el('small','sub',p.shiny?'隨機邂逅成功！這次是異色。':'這次是一般色，再配對一次試試！'));
+ if(user.tone==='lucky')summary.append(el('small','sub',p.shiny?'隨機邂逅成功！這次是異色。':'這次是一般色，再配對一次試試！'));
  if(user.p===''&&user.social===''&&user.d==='')summary.append(el('small','sub','靈感來自這隻寶可夢最突出的能力。'));
  if(duo){
    const compare=comparePanel(first.p,duo.p);
@@ -265,29 +280,38 @@ function clearResult(){
 }
 function configureLayout(){
  setupBook();
- const fold=(target,title,open=false)=>{
-   const wrapper=el('details','fold',el('summary','',title));target.before(wrapper);wrapper.append(target);wrapper.open=open;return wrapper;
- };
  const life=$('c').closest('.two');life.previousElementSibling.remove();
  const variants=$('tone').closest('.two');
- const advanced=fold(variants,'進階設定');
- const title=el('h3','','生活與性格');title.id='prefTitle';
- const other=el('div','two',el('h3','','第二位的生活與性格'));other.id='secondPrefs';other.hidden=true;
- advanced.append(title,life,other);
- $('partner').after(advanced);
- $('h').closest('.two').before(document.querySelector('.personal'));
- setupDuo();setupPicker();setupGuess();
- $('f').addEventListener('reset',()=>{duo=second=null;$('solo').click();advanced.open=false;sharePrefs={ratio:'1080',shareIG:true,shareHeight:false,shareWeight:false}});
  $('tone').add(new Option('隨機邂逅','lucky'));
- function toneCopy(){
-   const label={auto:'依照片和喜歡的顏色選擇配色，同分時優先選一般色。',lucky:'每次配對有 1/16 的機會遇到異色，這是本站設定的機率。'};
-   const note=$('toneNote');
-   note.textContent=label[$('tone').value]||'';
-   if(['gmax','eternamax'].includes($('evolution').value))note.textContent+='身高和體重採用巨大化前的數值。';
+ const secondVariants=variants.cloneNode(true);
+ for(const node of secondVariants.querySelectorAll('[id]'))node.id='b'+node.id;
+ const group=el('div','trainerGrid');
+ const first=el('section','trainerCard');
+ first.setAttribute('aria-labelledby','firstTitle');
+ const title=$('firstTitle').closest('h2');
+ title.before(group);
+ const settings=(controls,questions)=>el('details','fold trainerSettings',
+   el('summary','','進階設定'),controls,el('h3','','生活與性格'),questions);
+ const prefs=el('div','two');prefs.id='secondPrefs';
+ first.append(title,document.querySelector('.personal'),$('h').closest('.two'),settings(variants,life));
+ group.append(first,$('partner'));
+ $('partnerFields').append(settings(secondVariants,prefs));
+ setupDuo();setupPicker();setupGuess();
+ function updateNote(prefix){
+   const note=$(prefix+'toneNote');
+   const labels={auto:'依照片和喜歡的顏色選擇配色，同分時優先選一般色。',lucky:'每次配對有 1/16 的機會遇到異色，這是本站設定的機率。'};
+   note.textContent=labels[$(prefix+'tone').value]||'';
+   if(['gmax','eternamax'].includes($(prefix+'evolution').value))note.textContent+='身高和體重採用巨大化前的數值。';
    note.parentElement.hidden=!note.textContent;
  }
- for(const id of ['tone','evolution'])$(id).addEventListener('change',toneCopy);
- $('f').addEventListener('reset',()=>setTimeout(()=>{toneCopy();updateGuess()},0));
- toneCopy();
+ for(const prefix of ['','b']){
+   for(const id of ['tone','evolution'])$(prefix+id).addEventListener('change',()=>updateNote(prefix));
+   updateNote(prefix);
+ }
+ $('f').addEventListener('reset',()=>{
+   duo=second=null;$('solo').click();
+   group.querySelectorAll('details').forEach(d=>d.open=false);
+   sharePrefs={ratio:'1080',shareIG:true,shareHeight:false,shareWeight:false};
+   setTimeout(()=>{updateNote('');updateNote('b');updateGuess()},0);
+ });
 }
-
