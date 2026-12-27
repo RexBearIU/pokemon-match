@@ -248,3 +248,8 @@ main>p.sub.small,main>.sourceInfo{color:var(--ink);font-size:14px}
  #f.dual .trainerCard>.two,#f.dual #partnerFields>.two{margin-top:auto}
  #f.dual .trainerGrid:has(.trainerSettings[open]) .trainerCard .two{margin-top:0}
 }
+
+#f :is(#sample,#bsample){border-radius:10px;object-fit:contain}
+#f .sourceHint{color:var(--sub);font-size:13px;display:block;margin-top:4px}
+#f .nextSubject{font-size:14px;padding:5px 0;background:transparent;color:var(--ac);text-decoration:underline}
+#f .nextSubject[hidden]{display:none}

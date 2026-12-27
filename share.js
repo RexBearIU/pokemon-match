@@ -53,7 +53,12 @@ function setupIdentity(identity,prefix){
  }
  let cutout=null,phase='',loading=false,adjusted=false;
  const preview=$('sample'),only=$('personOnly');
- const context=preview.getContext('2d');
+ const context=preview.getContext('2d',{willReadFrequently:true});
+ let subject=0,choices=[];
+ const choose=el('button','nextSubject','切換分析人物');
+ choose.type='button';choose.hidden=true;
+ $('palette').after(choose);
+ choose.onclick=()=>{subject=choices[(choices.indexOf(subject)+1)%choices.length];syncPhoto()};
  function busy(){
    identity.busy=loading||!!(identity.avatar&&$('usePhoto').checked&&only.checked&&phase==='pending');
    updateBusy();
@@ -63,6 +68,13 @@ function setupIdentity(identity,prefix){
     const foreground=await isolatePerson(img);
     if(id!==version)return;
     cutout=foreground;phase=cutout?'ready':'empty';
+    if(cutout){
+      const first=cutout.heads[0];
+      choices=cutout.heads.map((a,i)=>i).filter(i=>{
+        const a=cutout.heads[i];
+        return !i||a.r>=.4*first.r&&Math.hypot((a.x-first.x)*cutout.width,(a.y-first.y)*cutout.height)>1.3*(first.r+a.r)*Math.min(cutout.width,cutout.height);
+      });
+    }
     if(cutout&&!adjusted&&only.checked&&$('usePhoto').checked){
       const head=cutout.heads[0];
       // Keep room below the face for clothing. Never move a manually edited crop.
@@ -72,21 +84,20 @@ function setupIdentity(identity,prefix){
       x=(.5-head.x)*k*img.width;y=(.5-head.y)*k*img.height-40;
     }
    }catch(err){if(id!==version)return;phase='failed';console.warn('人物分割無法使用',err)}
-   // A late segmentation must not replace results that use the full crop.
+   // A late segmentation must not replace results that use the full image.
    if(only.checked&&$('usePhoto').checked)render();
    else busy();
  }
- let geometry,cropFrame=0,cropTimer=0;
- // Limit image drawing to the display refresh rate. Read pixels only at rest.
+ let cropFrame=0;
+ // Crop gestures only repaint the avatar. Analysis is cached until the source or subject changes.
  function queueCrop(){
    if(!source)return;
    adjusted=true;
    if(!cropFrame)cropFrame=requestAnimationFrame(()=>{cropFrame=0;drawCrop()});
-   clearTimeout(cropTimer);
-   cropTimer=setTimeout(commitCrop,130);
+
  }
  function commitCrop(){
-   if(cropTimer||cropFrame)render();
+   if(cropFrame){cancelAnimationFrame(cropFrame);cropFrame=0;drawCrop()}
  }
  $('f').addEventListener('submit',commitCrop,true);
  only.onchange=syncPhoto;
@@ -97,18 +108,16 @@ function setupIdentity(identity,prefix){
    const active=identity.avatar&&$('usePhoto').checked;
    preview.parentElement.hidden=!active;
    context.clearRect(0,0,320,320);
-   if(active&&only.checked&&cutout){context.drawImage(cutout,...geometry);centeredRegion(context,cutout.heads,geometry)}
-   if(active&&!only.checked)context.drawImage(thumb,0,0);
-   const data=active?describePhoto(preview,true):null;
-   identity.features=data;preview.hidden=!data;
-   const note=phase==='pending'?'正在分析髮色和服裝…':phase==='failed'?'人物分割無法使用。':cutout?'裁切範圍內沒有人物。':'未能確認人物，請換一張清晰的單人照。';
-   $('palette').textContent=data?'採樣色調 · '+palette(data)+'（占 60%）':!active?'':note+(phase==='pending'?'':'照片暫不計分。取消「優先分析中央人物」即可改用整張裁切照。');
-   if(data&&only.checked&&cutout)$('palette').textContent=regions(cutout,geometry,data,preview)+' · 照片占 60%';
+   const result=active&&(!only.checked||cutout)?analyzeSource(source,only.checked?cutout:null,context,subject):null;
+   identity.features=result?.data||null;preview.hidden=!result;
+   choose.hidden=!(active&&only.checked&&cutout&&choices.length>1);
+   const note=phase==='pending'?'正在分析人物…':phase==='failed'?'人物分割無法使用。':'未能確認人物。';
+   $('palette').textContent=result?result.label+' · 照片占 60%':!active?'':note+(phase==='pending'?'':'照片暫不計分。取消「只分析人物」可改用含背景的原圖。');
    if(!prefix||paired&&!directPartner())previewDraft();
  }
  $('usePhoto').onchange=syncPhoto;
  function render(){
-   cancelAnimationFrame(cropFrame);clearTimeout(cropTimer);cropFrame=cropTimer=0;
+   cancelAnimationFrame(cropFrame);cropFrame=0;
    const ctx=thumb.getContext('2d');
    ctx.clearRect(0,0,320,320);
    identity.original=source;thumb.hidden=!source;$('placeholder').toggleAttribute('hidden',!!source);
@@ -128,7 +137,7 @@ function setupIdentity(identity,prefix){
    const limit=(d,n)=>Math.max(-d,Math.min(d,n));
    x=limit((w-320)/2,x);y=limit((h-320)/2,y);
    
-   geometry=[(320-w)/2+x,(320-h)/2+y,w,h];ctx.drawImage(source,...geometry);
+   ctx.drawImage(source,(320-w)/2+x,(320-h)/2+y,w,h);
  }
  function clear(){
    ++version;loading=false;cutout=null;phase='';source=null;picker.value='';message.textContent='';zoom.value=1;x=y=0;render();
@@ -188,7 +197,7 @@ function setupIdentity(identity,prefix){
    try{
      const img=new Image();img.src=url;await img.decode();
      if(id!==version)return;
-     loading=false;cutout=null;phase='pending';source=img;adjusted=false;x=y=0;zoom.value=1.05;render();message.textContent=identity.avatar?'':'裁切範圍內沒有可分析的圖片，請調整位置。';
+     loading=false;cutout=null;phase='pending';source=img;adjusted=false;subject=0;choices=[];x=y=0;zoom.value=1.05;render();message.textContent=identity.avatar?'':'裁切範圍內沒有可分析的圖片，請調整位置。';
      separate(img,id);
    }catch{if(id===version){loading=false;if(phase==='pending')phase='failed';syncPhoto();}if(id===version)message.textContent='無法讀取這張照片，請換一張圖片。'}
    finally{URL.revokeObjectURL(url)}
