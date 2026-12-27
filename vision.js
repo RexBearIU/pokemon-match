@@ -1,5 +1,5 @@
 // One descriptor for both the reference artwork and the local crop.
-function describePhoto(image,portrait=false){
+function describePhoto(image,portrait=false,region=""){
  const size=64,canvas=document.createElement('canvas');
  canvas.width=canvas.height=size;
  const ctx=canvas.getContext('2d');
@@ -20,7 +20,10 @@ function describePhoto(image,portrait=false){
    let hue=0;
    if(d)hue=((hi===r?(g-b)/d:hi===g?2+(b-r)/d:4+(r-g)/d)+6)%6*2;
    const a=Math.floor(hue),f=hue-a;
-   const chroma=Math.min(1,s*3,d*5);
+   // Dark hair often reflects the lighting. Attenuate weak tints without
+   // losing strongly saturated dyed hair or changing reference artwork.
+   const strength=region==='hair'?Math.min(1,d/.22):1;
+   const chroma=Math.min(1,s*3,d*5)*strength;
    bins[a%12]+=w*chroma*(1-f);bins[(a+1)%12]+=w*chroma*f;
    bins[l<.25?12:l<.75?13:14]+=w*(1-chroma);
    light+=w*l;sat+=w*s;weight+=w;

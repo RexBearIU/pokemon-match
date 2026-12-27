@@ -66,7 +66,7 @@ function setupIdentity(identity,prefix){
     if(cutout&&!adjusted&&only.checked&&$('usePhoto').checked){
       const head=cutout.heads[0];
       // Keep room below the face for clothing. Never move a manually edited crop.
-      const scale=Math.min(2.5,Math.max(1,.225/head.r));
+      const scale=Math.min(4,Math.max(1,.205/head.r));
       zoom.value=String(Math.round(scale*20)/20);
       const k=320*Number(zoom.value)/Math.min(img.width,img.height);
       x=(.5-head.x)*k*img.width;y=(.5-head.y)*k*img.height-40;
