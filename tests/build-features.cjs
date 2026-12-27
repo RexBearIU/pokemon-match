@@ -19,10 +19,11 @@ const root=path.resolve(__dirname,process.env.MATCH_ROOT||'..');
       await Promise.all(ids.slice(start,start+12).map(async id=>{
         const img=new Image();img.src='home/'+id+'.webp';await img.decode();
         const f=describePhoto(img);
-        if(!f||f.length!==53||!f.every(Number.isFinite))throw Error('Invalid feature set '+id);
+        if(!f||f.length!==62||!f.every(Number.isFinite))throw Error('Invalid feature set '+id);
         rows[id]=f;
       }));
     }
+    if(Object.keys(rows).length!==ids.length)throw Error('Repeated form IDs');
     return rows;
   });
   console.log(Object.keys(data).length+' reference images');

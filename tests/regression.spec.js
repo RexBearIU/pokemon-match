@@ -306,7 +306,7 @@ test('style, outline and close-up weights use consistent reference dimensions',a
     const d=describePhoto(c);
     const weights=[a,{closeUp:true},{fullScene:true}].map(f=>photoWeights(f));
     return {
-      valid:Object.values(VISUAL).every(f=>f.length===53&&f.every(Number.isFinite)),
+      valid:Object.values(VISUAL).every(f=>f.length===62&&f.every(Number.isFinite)),
       sums:weights.map(w=>w.reduce((a,b)=>a+b)),
       less:weights[1][3]<weights[0][3],
       bands:a[18]===b[18]&&a[19]===b[19]&&a[47]>b[47]&&a[49]<b[49],
@@ -336,51 +336,58 @@ test('single reveal uses the avatar and full-frame analysis survives zoom',async
   await fits(p);
 });
 
-test('headwear matching requires a pair, preserves budget and reduces size bias',async({app:p})=>{
+test('paired regions are colour independent and unpaired objects are ignored',async({app:p})=>{
   const report=await p.evaluate(()=>{
-    const probe=count=>{
+    const probe=(count,colour)=>{
       const c=document.createElement('canvas');c.width=c.height=160;
       c.heads=[{x:.5,y:.55,r:.125}];
-      const ctx=c.getContext('2d');ctx.fillStyle='white';
+      const ctx=c.getContext('2d');ctx.fillStyle='#888';ctx.fillRect(0,0,160,160);
+      ctx.fillStyle=colour;
       for(let i=0;i<count;i++)ctx.fillRect(56+32*i,40,12,26);
       headwear(c,[],ctx.getImageData(0,0,160,160).data);
-      return c.heads[0].gear||null;
+      return c.heads[0].pieces?.length||0;
     };
-    const photo=VISUAL[25].slice(),u={h:1.7,w:65};
+    return ['white','black','blue','red'].map(c=>[probe(1,c),probe(2,c)]);
+  });
+  expect(report).toEqual(Array(4).fill([0,2]));
+});
+test('upper profiles for all forms, no manual headwear controls or species overrides',async({app:p})=>{
+  const report=await p.evaluate(()=>{
+    const forms=pairs.flat(),ids=new Set(forms.map(p=>p.id));
+    const photo=VISUAL[forms[0].id].slice(),u={h:1.7,w:65};
     const less=bodyFit(D[24],{...u,photo})>bodyFit(D[24],u);
-    const valid=Object.keys(gearNames).every(gear=>{
-      photo.gear=gear;
-      return photoWeights(photo).reduce((a,b)=>a+b)===60&&
-       photoLabels(photo).length===photoParts(D[0],photo).length&&
-       D.every(p=>photoScore(p,photo)>=0&&photoScore(p,photo)<=60.001);
+    const valid=forms.every(p=>{
+      const f=VISUAL[p.id],parts=photoParts(p,photo);
+      return f?.length===62&&f.slice(53).some(v=>v>0)&&
+        f.slice(53).every(v=>v>=0&&v<=1)&&Math.abs(upperFit(f,f)-1)<1e-12&&
+        parts.length===visualNames.length&&parts.every(v=>v>=0&&v<=1.000001)&&
+        JSON.stringify(parts)===JSON.stringify(photoParts({id:p.id,base:-1},photo));
     });
-    return [probe(1),probe(2),less,valid];
+    return [ids.size===forms.length&&ids.size===Object.keys(VISUAL).length,less,valid];
   });
-  expect(report).toEqual([null,'long',true,true]);
-});
-test('headwear controls stay independent and reset with replacement photos',async({app:p})=>{
-  await p.evaluate(()=>{
-    isolatePerson=async img=>{
-      const c=document.createElement('canvas');c.width=c.height=320;
-      c.getContext('2d').fillRect(60,20,200,280);
-      c.heads=[{x:.5,y:.28,r:.15,gear:'long'}];c.regions=[c,c];return c;
-    };
-  });
+  expect(report).toEqual([true,true,true]);
   await p.click('#together');await fill(p);await fill(p,'b');
-  for(const prefix of ['','b'])await p.setInputFiles('#'+prefix+'photo',artwork);
-  const choice=p.locator('.gearChoice');
-  await expect(choice.first()).toBeVisible();await expect(choice.last()).toBeVisible();
-  await choice.first().selectOption('none');await choice.last().selectOption('ribbon');
-  const tags=()=>p.evaluate(()=>[identity.features.gear,partnerIdentity.features.gear]);
-  expect(await tags()).toEqual([null,'ribbon']);
-  await p.setInputFiles('#photo',artwork);
-  await expect.poll(tags).toEqual(['long','ribbon']);
+  for(const prefix of ['','b'])await photo(p,prefix);
+  await expect(p.locator('.gearChoice')).toHaveCount(0);
   await p.setViewportSize({width:360,height:740});await fits(p);
-  await submit(p);await expect(p.locator('.photoBreakdown progress')).toHaveCount(13);
-  await p.click('#homeLink');await p.click('#together');
-  await expect(choice.first()).toHaveValue('auto');await expect(choice.last()).toHaveValue('auto');
+  await submit(p);await expect(p.locator('.photoBreakdown progress')).toHaveCount(12);
+  await expect(p.locator('body')).not.toContainText('頭飾');
 });
-
+test('silhouettes respond to shape but ignore hue and reflection',async({app:p})=>{
+  const result=await p.evaluate(()=>{
+    const shape=(tall,mirror,colour)=>{
+      const c=document.createElement('canvas');c.width=c.height=64;
+      const ctx=c.getContext('2d');ctx.fillStyle=colour;
+      if(mirror){ctx.translate(64,0);ctx.scale(-1,1)}
+      ctx.fillRect(4,27,56,35);
+      for(const x of [8,42])ctx.fillRect(x,2,tall?7:19,28);
+      return describePhoto(c).slice(53);
+    };
+    const a=shape(true,false,'blue'),b=shape(true,true,'orange'),d=shape(false,false,'blue');
+    return [JSON.stringify(a)===JSON.stringify(b),a[0]>d[0],a[4]<d[4]];
+  });
+  expect(result).toEqual([true,true,true]);
+});
 test('a costume can replace a weak head anchor only with paired extensions and clothing',async({app:p})=>{
   const cases=await p.evaluate(()=>{
     function probe(wings,shirt){
@@ -398,9 +405,9 @@ test('a costume can replace a weak head anchor only with paired extensions and c
         data[4*i+3]=0;
       }
       c.heads=[{x:.9,y:.3,r:.04}];headwear(c,fields,data);
-      return [c.heads[0].gear||null,!!c.heads[0].accents,data[4*(60*160+80)+3]];
+      return [!!c.heads[0].covered,data[4*(60*160+80)+3]];
     }
     return [probe(1,true),probe(2,false),probe(2,true)];
   });
-  expect(cases).toEqual([[null,false,0],[null,false,0],['pointed',true,255]]);
+  expect(cases).toEqual([[false,0],[false,0],[true,255]]);
 });

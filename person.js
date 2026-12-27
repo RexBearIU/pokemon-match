@@ -83,7 +83,7 @@ function segmentFrame(model,canvas,ctx){
    // sampling those pixels as wardrobe or mixing vivid accessories into skin.
    for(let i=0;i<width*height;i++){
      const j=i*4;
-     if(canvas.heads[0].gear==='pointed'&&fields[5][i]>.45)continue;
+     if(canvas.heads[0].covered&&fields[5][i]>.45)continue;
      if(!pixels.data[j+3]||fields[1][i]+fields[3][i]>.55)continue;
      const x=i%width,y=Math.floor(i/width);
      if(!canvas.heads.some(a=>a.r>.035&&Math.hypot(x-a.x*width,y-a.y*height)<1.65*a.r*Math.min(width,height)))continue;
@@ -102,19 +102,9 @@ function segmentFrame(model,canvas,ctx){
 function headwear(canvas,fields,px){
  const {width:w,height:h,heads}=canvas,side=Math.min(w,h);
  const colours=i=>[px[4*i],px[4*i+1],px[4*i+2]];
- const hints=[];
- function tone(samples){
-   let l=0,c=0;
-   for(const i of samples){
-     const [red,g,b]=colours(i);
-     l+=.213*red+.715*g+.072*b;
-     c+=Math.max(red,g,b)-Math.min(red,g,b);
-   }
-   return [l/(255*samples.length),c/(255*samples.length)];
- }
  if(!heads.some(a=>a.r>.08)){
    components(w,h,i=>fields[5][i]>.45,(_,q,n)=>{
-     if(heads[0]?.gear||n<w*h*.012||n>w*h*.2)return;
+     if(heads[0]?.covered||n<w*h*.012||n>w*h*.2)return;
      let x=0,y=0,red=0,green=0,blue=0;
      for(const i of q.subarray(0,n)){
        x+=i%w;y+=Math.floor(i/w);
@@ -144,44 +134,52 @@ function headwear(canvas,fields,px){
        }
      }
      if(Math.min(...wings)<.14*r*r)return;
-     // Distinct paired warm accents on the sides of a costume mask.
-     const patches=[0,0];
-     for(let j=Math.floor(y+.3*r);j<y+1.28*r;j++){
-       for(let k=Math.max(0,Math.floor(x-1.55*r));k<Math.min(w,x+1.55*r);k++){
-         if(Math.abs(k-x)<.58*r)continue;
-         const [a,b,c]=colours(j*w+k);
-         if(a>90&&a-b>45&&a-c>28&&b-c<24)patches[+(k>x)]++;
-       }
-     }
-     const accents=Math.min(...patches)>.035*r*r;
-     const anchor={accents,x:x/w,y:y/h,r:r/side,gear:'pointed',tone:tone(mask),priority:Math.sqrt(n)};
+     const anchor={x:x/w,y:y/h,r:r/side,covered:true,priority:Math.sqrt(n)};
      heads.unshift(anchor);
      for(const i of q.subarray(0,n))px[4*i+3]=255;
      for(const i of mask)px[4*i+3]=255;
    });
  }
- const head=heads[0];
- if(!head||head.gear||head.r<.045)return;
- const x=head.x*w,y=head.y*h,r=head.r*side;
- if(y<2*r)return;
- // Recover two bright, elongated pieces above the hair. Reject walls, windows
- // and a single bright patch, even when the segmentation labels them as props.
- components(w,h,i=>px[i*4]>165&&px[i*4+1]>165&&px[i*4+2]>165,(_,q,n)=>{
-   if(n<.12*r*r||n>1.1*r*r)return;
-   let l=w,t=h,b=0,right=0;
-   for(const i of q.subarray(0,n)){
-     const u=i%w,v=Math.floor(i/w);
-     l=Math.min(l,u);right=Math.max(right,u);t=Math.min(t,v);b=Math.max(b,v);
+ for(const head of heads){
+   if(head.covered||head.r<.045)continue;
+   const x=head.x*w,y=head.y*h,r=head.r*side;
+   if(y<1.45*r)continue;
+   // Seek separated, similar-coloured regions near the head. Test contrast
+   // in both directions and isolate saturated regions regardless of hue.
+   const hints=[];
+   for(const kind of ['light','dark','vivid']){
+     const ox=Math.max(0,Math.floor(x-2.8*r)),oy=Math.max(0,Math.floor(y-3.5*r));
+     const W=Math.min(w-ox,Math.ceil(x+2.8*r)-ox),H=Math.min(h-oy,Math.ceil(y)-oy);
+     const at=i=>(oy+Math.floor(i/W))*w+ox+i%W;
+     components(W,H,i=>{
+       const j=4*at(i),a=px[j],b=px[j+1],c=px[j+2];
+       const high=Math.max(a,b,c),low=Math.min(a,b,c);
+       return kind==='light'?low>165:kind==='dark'?high<85:high-low>80;
+     },(_,q,n)=>{
+       if(n<.12*r*r||n>1.1*r*r)return;
+       let l=w,t=h,b=0,right=0;
+       const mask=q.slice(0,n),rgb=[0,0,0];
+       for(let j=0;j<n;j++){
+         const i=mask[j]=at(q[j]),u=i%w,v=Math.floor(i/w);
+         for(let k=0;k<3;k++)rgb[k]+=px[i*4+k]/n;
+         l=Math.min(l,u);right=Math.max(right,u);t=Math.min(t,v);b=Math.max(b,v);
+       }
+       if(l<=ox||t<=oy||right>=ox+W-1||b>y-.55*r||b<y-1.55*r||t>y-1.35*r||b-t<.45*r||right-l<.25*r||right-l>1.55*r)return;
+       hints.push({x:(l+right)/2,t,b,n,mask,rgb});
+     });
    }
-   if(!l||!t||right===w-1||l<x-2.6*r||right>x+2.6*r||b>y-.55*r||b<y-1.55*r||t>y-1.8*r||b-t<.85*r||right-l>b-t)return;
-   hints.push({x:(l+right)/2,t,b,n,mask:q.slice(0,n)});
- });
- for(const a of hints)for(const b of hints){
-   if(a.x>=x||b.x<=x||b.x-a.x<r||b.x-a.x>3*r||Math.abs(a.t-b.t)>.7*r||Math.abs(a.n-b.n)>.6*Math.max(a.n,b.n))continue;
-   head.pieces=[a,b].map(v=>({x:(v.mask[0]%w)/w,y:Math.floor(v.mask[0]/w)/h}));
-   head.gear='long';head.tone=tone([...a.mask,...b.mask]);
-   for(const part of [a,b])for(const i of part.mask)px[i*4+3]=255;
-   return;
+   let best=null;
+   for(const a of hints)for(const b of hints){
+     if(a.x>=x||b.x<=x||b.x-a.x<r||b.x-a.x>3*r||Math.abs(a.t-b.t)>.7*r)continue;
+     const balance=Math.min(a.n,b.n)/Math.max(a.n,b.n);
+     const contrast=Math.max(...a.rgb.map((v,i)=>Math.abs(v-b.rgb[i])));
+     if(balance<.4||contrast>60)continue;
+     const score=balance*(1-contrast/128)/(1+Math.abs(a.b-b.b)/r);
+     if(!best||score>best.score)best={score,parts:[a,b]};
+   }
+   if(!best)continue;
+   head.pieces=best.parts.map(v=>({x:(v.mask[0]%w)/w,y:Math.floor(v.mask[0]/w)/h}));
+   for(const part of best.parts)for(const i of part.mask)px[i*4+3]=255;
  }
 }
 // Connected regions use four neighbours and never wrap across image rows.
@@ -233,7 +231,7 @@ function centeredRegion(ctx,heads,geometry,index=0){
    for(const b of others)if(cost(x,y,b)<cost(x,y,head))return false;
    return true;
  },(id,q,n)=>{
-   if(heads[index].gear==='pointed'&&n>.1*head.r**2){
+   if(heads[index].covered&&n>.1*head.r**2){
      let above=true;
      for(let j=0;j<n;j++){
        if(Math.abs(q[j]%width-head.x)>2.6*head.r||Math.floor(q[j]/width)>head.y-.5*head.r){above=false;break}
@@ -284,9 +282,6 @@ function analyzeSource(source,cutout,ctx,index=0){
  const label=cutout?regions(cutout,geometry,data,sample):'全圖色調 · '+palette(data);
  data.fullScene=!cutout;
  data.closeUp=!!cutout&&cutout.heads[index].r*Math.min(w,h)/bh>.21;
- data.gear=cutout?.heads[index]?.gear;
- data.accents=cutout?.heads[index]?.accents;
- data.gearTone=cutout?.heads[index]?.tone;
  return {data,label};
 }
 function regionColor(data,hair){
