@@ -65,35 +65,68 @@ function describePhoto(image,portrait=false,region=""){
    prev=[left,right];
  }
  const shape=[...widths.map((v,i)=>v/Math.max(1,rows[i])),mirrored/count,Math.min(1,variation/(4*bw))];
- return [...bins.map(n=>n/weight),light/weight,sat/weight,texture/(edges||1),bw/(bw+bh),count/(bw*bh),...spatial,...shape,Math.sqrt(Math.max(0,light2/weight-(light/weight)**2))].map(v=>+v.toFixed(4));
+ return [...bins.map(n=>n/weight),light/weight,sat/weight,texture/(edges||1),bw/(bw+bh),count/(bw*bh),...spatial,...shape,Math.sqrt(Math.max(0,light2/weight-(light/weight)**2)),...(!region&&!portrait?upperProfile(pixels,size,minX,minY,bw,bh):[])].map(v=>+v.toFixed(4));
 }
-// Optional silhouette tags are shared by species and their colour variants.
-// Partial catalogue: untagged artwork gets a neutral prior, never exclusion.
-const earShapes={
- long:new Set([29,30,32,33,39,40,133,134,135,136,196,197,311,312,327,427,428,470,471,531,659,660,700,813,814,815]),
- pointed:new Set([25,26,27,28,35,36,37,38,52,53,58,59,63,64,65,94,104,105,125,172,173,183,184,190,209,215,228,229,246,261,262,300,301,309,310,359,403,404,405,417,431,432,447,448,461,479,494,506,507,508,509,510,570,571,572,573,587,653,654,655,677,678,702,725,726,727,744,745,777,778,807,827,828,835,836,877,906,907,908,921,922,923]),
- round:new Set([19,20,56,57,143,161,162,179,180,181,216,217,231,263,264,298,325,363,399,400,446,498,499,500,501,502,613,614,674,675,759,760,819,820,862,924,925,926,927]),
- ribbon:new Set([12,35,36,39,40,173,174,175,176,182,200,238,267,281,282,303,315,406,407,420,421,429,468,478,490,531,546,547,549,572,573,648,666,669,670,671,700,719,730,742,743,764,801,858,869,926,927])
-};
-const cheekMarks=new Set([25,26,172,311,312,327,417,587,702,777,778,877,921,922,923]);
-function gearFit(p,photo){
- const tag=photo.gear;
- const id=p.base||p.id;
- if(earShapes[tag]?.has(id)){
-   if(!photo.gearTone)return 1;
-   // Compare the accessory with occupied cells in the top third of the art.
-   const [light,chroma]=photo.gearTone,ref=VISUAL[p.id];
-   let area=0,d=0;
-   for(const i of [20,23,26]){
-     area+=ref[i];
-     d+=ref[i]*(Math.abs(ref[i+1]-light)+.55*Math.abs(ref[i+2]-chroma));
+// Measure upper silhouette projections across multiple horizontal cuts.
+// Scores describe visible geometry, not anatomical labels. Dimensions are
+// normalized to the occupied box and do not depend on colour or species.
+function upperProfile(pixels,size,x0,y0,bw,bh){
+ const clamp=n=>Math.min(1,Math.max(0,n));
+ const best=[0,0,0,0],sections=[];
+ for(const level of [.14,.22,.30,.38,.46]){
+   const height=Math.round(level*bh);
+   let count=0;
+   for(let x=x0;x<x0+bw;x++){
+     if(pixels[4*((y0+Math.max(0,height-1))*size+x)+3]>=128)count++;
    }
-   const colour=.6+.4*Math.exp(-3*d/Math.max(.001,area));
-   return photo.accents ? .55*colour+.45*Number(cheekMarks.has(id)):colour;
+   sections.push(count/bw);
+   if(height<3)continue;
+   const parts=[];
+   components(bw,height,i=>pixels[4*((y0+Math.floor(i/bw))*size+x0+i%bw)+3]>=128,(_,q,n)=>{
+     if(n<Math.max(4,bw*bh*.003))return;
+     let top=height,bottom=-1,l=bw,r=-1,centre=0;
+     const widths=new Uint16Array(height);
+     for(let j=0;j<n;j++){
+       const x=q[j]%bw,y=Math.floor(q[j]/bw);
+       top=Math.min(top,y);bottom=Math.max(bottom,y);
+       l=Math.min(l,x);r=Math.max(r,x);centre+=x; widths[y]++;
+     }
+     const h=bottom-top+1,w=r-l+1;
+     if(h<3||w<2||w>bw*.65)return;
+     const band=Math.max(1,Math.round(h/3));
+     let tip=0,base=0;
+     for(let j=0;j<band;j++){tip+=widths[top+j];base+=widths[bottom-j]}
+     const elong=clamp((h/w-.65)/1.65);
+     const taper=clamp(1-tip/Math.max(1,base));
+     const fill=n/(w*h),square=Math.min(h/w,w/h);
+     parts.push({centre:centre/n,h,n,values:[
+       elong*clamp(h/(bh*.32)),clamp(taper*1.65),
+       square*clamp(1-Math.abs(fill-.78)*3)*(1-taper),
+       clamp(w/h-.45)*clamp(1.35-fill)*clamp(tip/Math.max(1,base))
+     ]});
+   });
+   // A single projection (e.g. side view) is weaker evidence than a pair.
+   for(const p of parts)for(let i=0;i<best.length;i++){
+     best[i]=Math.max(best[i],.45*p.values[i]*clamp(p.h/(bh*.22)));
+   }
+   for(let a=0;a<parts.length;a++)for(let b=0;b<a;b++){
+     const p=parts[a],q=parts[b];
+     const span=Math.abs(p.centre-q.centre)/bw;
+     const strength=clamp(span/.32)*Math.sqrt(Math.min(p.n,q.n)/Math.max(p.n,q.n))*clamp(Math.min(p.h,q.h)/(bh*.17));
+     for(let i=0;i<best.length;i++)best[i]=Math.max(best[i],strength*(p.values[i]+q.values[i])/2);
+   }
  }
- if(tag==='pointed'&&earShapes.long.has(id))return .72;
- if(tag==='long'&&earShapes.pointed.has(id))return .49;
- return .24;
+ return [...best,...sections];
+}
+function upperFit(photo,ref){
+ // Compare evidence of projections. Smooth contours rely on the width samples alone.
+ let overlap=0,total=0;
+ for(let i=53;i<57;i++){
+   overlap+=Math.min(photo[i],ref[i]);total+=Math.max(photo[i],ref[i]);
+ }
+ let difference=0;
+ for(let i=57;i<62;i++)difference+=Math.abs(photo[i]-ref[i]);
+ return total ? .7*(overlap/total)+.3*Math.exp(-difference) : Math.exp(-difference);
 }
 // Style is a visual resemblance, not a personality label. Scale every
 // axis to 0..1 and compare the same cues on both sides.
@@ -109,8 +142,6 @@ function moodName(f){
  const values=moodAxes(f);
  return moods[values.indexOf(Math.max(...values))];
 }
-const gearNames={pointed:'尖耳',long:'長耳',round:'圓耳',ribbon:'蝴蝶結／花飾'};
-function photoLabels(f){return f.gear?[...visualNames,'頭飾造型']:visualNames}
 function photoParts(p,photo){
  const ref=VISUAL[p.id];
  const overlap=data=>Math.min(1,ref.slice(0,15).reduce((s,n,i)=>s+Math.min(n,data[i]),0));
@@ -129,13 +160,16 @@ function photoParts(p,photo){
  const contrast=energy>0?Math.min(1,(1+ab/energy)/2):1;
  const blend=.7*Math.min(1,energy/.025);
  const pattern=(1-blend)*Math.exp(-delta/2.4)+blend*contrast;
+ const evidence=photo.fullScene?0:(photo.closeUp ? .3:1)*(.25+.75*Math.max(...photo.slice(53,57)));
+ const similarity=upperFit(photo,ref);
+ const blendProfile=(n,share)=>n+share*evidence*(similarity-n);
  const style=styleAxes(photo),target=styleAxes(ref);
  const mood=moodAxes(photo),other=moodAxes(ref);
  const styleFit=Math.exp(-5*mood.reduce((sum,v,i)=>sum+Math.abs(v-other[i]),0)/mood.length);
  return [color,near(photo[15],ref[15],3),near(photo[16],ref[16],3),
-   near(photo[18],ref[18],6),near(photo[19],ref[19],4),width,
-   near(photo[50],ref[50],4),near(photo[51],ref[51],3),pattern,
-   ...style.map((v,i)=>.7*near(v,target[i],4)+.3*styleFit),...(photo.gear?[gearFit(p,photo)]:[])];
+   near(photo[18],ref[18],6),near(photo[19],ref[19],4),blendProfile(width,.7),
+   blendProfile(near(photo[50],ref[50],4),.5),blendProfile(near(photo[51],ref[51],3),.5),pattern,
+   ...style.map((v,i)=>.7*near(v,target[i],4)+.3*styleFit)];
 }
 // Photographic style, not a prediction of personality.
 function styleAxes(f){
@@ -146,8 +180,7 @@ function styleAxes(f){
 const visualNames=['配色','明暗','鮮豔度','寬高比','填滿度','分段寬度','對稱度','邊緣起伏','局部明暗','柔和感','銳利感','活力感'];
 const visualWeights=[14,3,3,4,3,5,3,2,8,5,5,5];
 const portraitWeights=[14,4,3,1,1,2,1,1,10,8,8,7];
-const gearWeights=[14,2,2,2,2,3,2,1,4,4,3,3,18];
-function photoWeights(photo){return photo.gear?gearWeights:photo.closeUp||photo.fullScene?portraitWeights:visualWeights}
+function photoWeights(photo){return photo.closeUp||photo.fullScene?portraitWeights:visualWeights}
 function photoScore(p,photo){
  const weights=photoWeights(photo);
  return photoParts(p,photo).reduce((sum,n,i)=>sum+n*weights[i],0);
