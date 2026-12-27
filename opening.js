@@ -1,4 +1,10 @@
 // One finite reveal per explicit form submission. No animation for live edits.
+function trainerPhoto(profile,cls,name){
+ const photo=el('canvas',cls);photo.width=photo.height=160;
+ photo.setAttribute('role','img');photo.setAttribute('aria-label',name+'大頭貼');
+ photo.getContext('2d').drawImage(profile.avatar,0,0,160,160);
+ return photo;
+}
 let opening=null;
 function stopOpening(){
  if(!opening)return;
@@ -26,6 +32,10 @@ function startOpening(){
  const stage=box.querySelector('.stage');
  stage.className='openingStage';
  stage.replaceChildren(surface);
+ const faces=el('div','openingFaces');
+ if(identity.avatar)faces.append(trainerPhoto(identity,'resultFace','第一位'));
+ if(duo&&!second.chosen&&partnerIdentity.avatar)faces.append(trainerPhoto(partnerIdentity,'resultFace','第二位'));
+ if(faces.childElementCount)stage.append(faces);
  const winner=last[0].p;
  const mega=winner.kind==='mega',shiny=!!winner.shiny;
  const duration=mega||shiny||winner.r?2.18:1.85;

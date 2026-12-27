@@ -196,3 +196,55 @@ main>p.sub.small,main>.sourceInfo{color:var(--ink);font-size:14px}
 #partnerPicker>button{display:block;width:100%;margin-top:8px;color:var(--ac)}
 .member.chosenMember:after{content:'查看圖鑑'}
 @media(max-width:400px){.pickList{grid-template-columns:repeat(2,minmax(0,1fr))}#f .partnerMode button{font-size:13px}}
+
+/* Input hierarchy: keep each trainer's controls together in all modes. */
+.trainerGrid,.trainerCard{min-width:0}
+#f.dual .trainerGrid{display:grid;gap:16px;align-items:start;margin-bottom:16px}
+#f.dual .trainerCard,#f.dual #partner{min-width:0;padding:clamp(12px,2vw,22px);border:1px solid var(--line);background:var(--card);border-radius:16px;margin:0}
+#f.dual .trainerCard h2{display:flex;align-items:center;min-height:38px;gap:8px;font-size:18px;margin:0 0 14px}
+#f.dual h2 em{display:none}
+#f.dual .trainerCard h2:before{content:"1";display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ac);color:var(--card);font-size:15px}
+#f.dual #partner h2:before{content:"2"}
+#f.dual #partner .secondPhoto{margin:0 0 14px}
+#f.dual .partnerMode{display:flex;width:auto;margin:0 0 0 auto;align-items:center}
+#f.dual .partnerMode button{flex:auto;font-size:14px;padding:5px 10px;min-height:30px;white-space:nowrap}
+#f .trainerSettings{padding:12px 0 0}
+#f .trainerSettings summary{color:var(--ac);font-weight:700}
+#f .trainerSettings[open]{padding-bottom:6px}
+#f .trainerSettings .notice{grid-column:1/-1}
+#f .trainerSettings .notice[hidden]{display:none}
+#res .resultFace{display:block;width:52px;height:52px;flex:none;border-radius:50%;border:2px solid white;box-shadow:0 2px 8px #10274945}
+#res .profile h2:has(.resultFace){display:flex;align-items:center;gap:10px;color:inherit}
+.openingFaces{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:3;pointer-events:none}
+#res,.bond,.ranking{overflow-anchor:none;scroll-margin-top:14px}
+@media(min-width:901px){
+ .cols.guessing:has(#f.dual){grid-template-columns:minmax(0,1fr)}
+ .cols.guessing:has(#f.dual) .outcomeColumn{display:none}
+ .cols.guessing:has(#f.dual) .inputColumn{position:static}
+ #f.dual .trainerGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #f.dual .trainerCard h2{min-height:42px}
+ #f.dual #mystery{position:relative;top:auto;display:grid;grid-template-columns:40% 1fr;place-content:center;align-items:center;min-height:0;height:auto;padding:14px 3%;margin:0 0 16px;border-radius:16px}
+ #f.dual #mystery .shadows{grid-row:1/3;width:100%;justify-content:center}
+ #f.dual #mystery .mysteryItem{max-width:135px}
+ #f.dual #mystery h2{margin:0 0 10px;align-self:end;font-size:27px}
+ #f.dual #mystery p{justify-self:center;align-self:start}
+ #f.dual .go{align-self:center;width:min(100%,480px)}
+}
+@media(max-width:540px){
+ #f.dual #partnerTitle{flex-wrap:wrap}
+ #f.dual .partnerMode{width:100%;margin:5px 0 0}
+ #f.dual{padding:12px}
+ #f.dual .trainerGrid{gap:12px}
+ #f.dual .trainerCard h2{font-size:16px;gap:6px}
+ #f.dual #reset{font-size:13px;padding:5px}
+ #res .resultFace{width:40px;height:40px}
+}
+#res .profile .resultFace{position:static;z-index:auto}
+#res .profile h2:has(.resultFace){justify-content:flex-start;margin-bottom:10px}
+@media(min-width:901px){
+ #f.dual .trainerGrid{align-items:stretch}
+ #f.dual .trainerCard,#f.dual #partner:not([hidden]),#f.dual #partnerFields:not([hidden]){display:flex;flex-direction:column}
+ #f.dual #partnerFields:not([hidden]){flex:1}
+ #f.dual .trainerCard>.two,#f.dual #partnerFields>.two{margin-top:auto}
+ #f.dual .trainerGrid:has(.trainerSettings[open]) .trainerCard .two{margin-top:0}
+}
