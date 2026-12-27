@@ -46,6 +46,7 @@ async function isolatePerson(img){
  }
  const mask=project(found);
  mask.heads=found.heads.map(a=>({...a,x:.5+(a.x-.5)*d/w,y:.5+(a.y-.5)*d/h,r:a.r*.56}));
+ for(const a of mask.heads)if(a.pieces)a.pieces=a.pieces.map(t=>({x:.5+(t.x-.5)*d/w,y:.5+(t.y-.5)*d/h}));
  mask.regions=found.regions.map(project);
  return mask;
 }
@@ -76,11 +77,13 @@ function segmentFrame(model,canvas,ctx){
    canvas.hasBody=body>=width*height*.006;
    if(kept<.008*width*height)return null;
    canvas.heads=headRegions(heads,width,height);
+   headwear(canvas,fields,pixels.data);
    if(!canvas.heads.length)return null;
    // Hands and held props near the face can be classified as fabric. Avoid
    // sampling those pixels as wardrobe or mixing vivid accessories into skin.
    for(let i=0;i<width*height;i++){
      const j=i*4;
+     if(canvas.heads[0].gear==='pointed'&&fields[5][i]>.45)continue;
      if(!pixels.data[j+3]||fields[1][i]+fields[3][i]>.55)continue;
      const x=i%width,y=Math.floor(i/width);
      if(!canvas.heads.some(a=>a.r>.035&&Math.hypot(x-a.x*width,y-a.y*height)<1.65*a.r*Math.min(width,height)))continue;
@@ -93,6 +96,93 @@ function segmentFrame(model,canvas,ctx){
    canvas.regions=details.map(data=>{const a=document.createElement('canvas');a.width=width;a.height=height;a.getContext('2d',{willReadFrequently:true}).putImageData(data,0,0);return a});
    return canvas;
  }finally{result.close()}
+}
+// A large central accessory above a garment can obscure the entire face.
+// Require paired extensions in the same colour before promoting it to an anchor.
+function headwear(canvas,fields,px){
+ const {width:w,height:h,heads}=canvas,side=Math.min(w,h);
+ const colours=i=>[px[4*i],px[4*i+1],px[4*i+2]];
+ const hints=[];
+ function tone(samples){
+   let l=0,c=0;
+   for(const i of samples){
+     const [red,g,b]=colours(i);
+     l+=.213*red+.715*g+.072*b;
+     c+=Math.max(red,g,b)-Math.min(red,g,b);
+   }
+   return [l/(255*samples.length),c/(255*samples.length)];
+ }
+ if(!heads.some(a=>a.r>.08)){
+   components(w,h,i=>fields[5][i]>.45,(_,q,n)=>{
+     if(heads[0]?.gear||n<w*h*.012||n>w*h*.2)return;
+     let x=0,y=0,red=0,green=0,blue=0;
+     for(const i of q.subarray(0,n)){
+       x+=i%w;y+=Math.floor(i/w);
+       red+=px[4*i];green+=px[4*i+1];blue+=px[4*i+2];
+     }
+     x/=n;y/=n;
+     const r=Math.sqrt(n/Math.PI);
+     if(Math.abs(x/w-.5)>.23||y>h*.57||y<1.6*r||y+2.4*r>=h)return;
+     let garment=0;
+     for(let k=-2;k<=2;k++)garment+=fields[4][Math.floor(y+2.4*r)*w+Math.floor(x+k*r*.3)]||0;
+     if(garment<2.5)return;
+     const mean=[red/n,green/n,blue/n];
+     const hue=rgb=>rgb.map(v=>v/Math.max(1,...rgb));
+     const target=hue(mean);
+     const same=i=>{
+       const rgb=colours(i);
+       return Math.max(...rgb)>Math.max(...mean)*.78&&hue(rgb).every((v,k)=>Math.abs(v-target[k])<.23);
+     };
+     const wings=[0,0],mask=[];
+     for(let j=Math.floor(y-2.4*r);j<=y+1.2*r;j++){
+       if(j<0)continue;
+       for(let k=Math.max(0,Math.floor(x-2.15*r));k<Math.min(w,x+2.15*r);k++){
+         const i=j*w+k;
+         if(!same(i))continue;
+         if(j<y-r&&Math.abs(k-x)>r*1.12)wings[+(k>x)]++;
+         if(j<y-.7*r||Math.abs(k-x)<1.18*r)mask.push(i);
+       }
+     }
+     if(Math.min(...wings)<.14*r*r)return;
+     // Distinct paired warm accents on the sides of a costume mask.
+     const patches=[0,0];
+     for(let j=Math.floor(y+.3*r);j<y+1.28*r;j++){
+       for(let k=Math.max(0,Math.floor(x-1.55*r));k<Math.min(w,x+1.55*r);k++){
+         if(Math.abs(k-x)<.58*r)continue;
+         const [a,b,c]=colours(j*w+k);
+         if(a>90&&a-b>45&&a-c>28&&b-c<24)patches[+(k>x)]++;
+       }
+     }
+     const accents=Math.min(...patches)>.035*r*r;
+     const anchor={accents,x:x/w,y:y/h,r:r/side,gear:'pointed',tone:tone(mask),priority:Math.sqrt(n)};
+     heads.unshift(anchor);
+     for(const i of q.subarray(0,n))px[4*i+3]=255;
+     for(const i of mask)px[4*i+3]=255;
+   });
+ }
+ const head=heads[0];
+ if(!head||head.gear||head.r<.045)return;
+ const x=head.x*w,y=head.y*h,r=head.r*side;
+ if(y<2*r)return;
+ // Recover two bright, elongated pieces above the hair. Reject walls, windows
+ // and a single bright patch, even when the segmentation labels them as props.
+ components(w,h,i=>px[i*4]>165&&px[i*4+1]>165&&px[i*4+2]>165,(_,q,n)=>{
+   if(n<.12*r*r||n>1.1*r*r)return;
+   let l=w,t=h,b=0,right=0;
+   for(const i of q.subarray(0,n)){
+     const u=i%w,v=Math.floor(i/w);
+     l=Math.min(l,u);right=Math.max(right,u);t=Math.min(t,v);b=Math.max(b,v);
+   }
+   if(!l||!t||right===w-1||l<x-2.6*r||right>x+2.6*r||b>y-.55*r||b<y-1.55*r||t>y-1.8*r||b-t<.85*r||right-l>b-t)return;
+   hints.push({x:(l+right)/2,t,b,n,mask:q.slice(0,n)});
+ });
+ for(const a of hints)for(const b of hints){
+   if(a.x>=x||b.x<=x||b.x-a.x<r||b.x-a.x>3*r||Math.abs(a.t-b.t)>.7*r||Math.abs(a.n-b.n)>.6*Math.max(a.n,b.n))continue;
+   head.pieces=[a,b].map(v=>({x:(v.mask[0]%w)/w,y:Math.floor(v.mask[0]/w)/h}));
+   head.gear='long';head.tone=tone([...a.mask,...b.mask]);
+   for(const part of [a,b])for(const i of part.mask)px[i*4+3]=255;
+   return;
+ }
 }
 // Connected regions use four neighbours and never wrap across image rows.
 function components(width,height,inside,visit){
@@ -135,6 +225,7 @@ function centeredRegion(ctx,heads,geometry,index=0){
  const img=ctx.getImageData(0,0,width,height),px=img.data;
  const others=points.filter(b=>Math.hypot(head.x-b.x,head.y-b.y)>1.3*(head.r+b.r)&&b.r>head.r*.4);
  const cost=(x,y,a)=>(x-a.x)**2+(y-a.y)**2*(y>a.y ? .16 : 1);
+ const extra=new Set();
  let best=0,weight=0;
  const labels=components(width,height,i=>{
    if(px[i*4+3]<128)return false;
@@ -142,6 +233,13 @@ function centeredRegion(ctx,heads,geometry,index=0){
    for(const b of others)if(cost(x,y,b)<cost(x,y,head))return false;
    return true;
  },(id,q,n)=>{
+   if(heads[index].gear==='pointed'&&n>.1*head.r**2){
+     let above=true;
+     for(let j=0;j<n;j++){
+       if(Math.abs(q[j]%width-head.x)>2.6*head.r||Math.floor(q[j]/width)>head.y-.5*head.r){above=false;break}
+     }
+     if(above)extra.add(id);
+   }
    let score=0;
    for(let j=0;j<n;j++){
      const x=q[j]%width,y=Math.floor(q[j]/width);
@@ -151,9 +249,13 @@ function centeredRegion(ctx,heads,geometry,index=0){
    if(n>=Math.max(20,width*height*.0008)&&score>weight){best=id;weight=score}
  });
  if(!best||weight<Math.min(55,head.r**2*.2)){ctx.clearRect(0,0,width,height);return null}
+ for(const piece of heads[index].pieces||[]){
+   const id=labels[Math.floor(y0+piece.y*h)*width+Math.floor(x0+piece.x*w)];
+   if(id)extra.add(id);
+ }
  let left=width,right=0,top=height,bottom=0;
  for(let i=0;i<labels.length;i++){
-   if(labels[i]!==best){px[i*4+3]=0;continue}
+   if(labels[i]!==best&&!extra.has(labels[i])){px[i*4+3]=0;continue}
    const x=i%width,y=Math.floor(i/width);
    left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
  }
@@ -182,6 +284,9 @@ function analyzeSource(source,cutout,ctx,index=0){
  const label=cutout?regions(cutout,geometry,data,sample):'全圖色調 · '+palette(data);
  data.fullScene=!cutout;
  data.closeUp=!!cutout&&cutout.heads[index].r*Math.min(w,h)/bh>.21;
+ data.gear=cutout?.heads[index]?.gear;
+ data.accents=cutout?.heads[index]?.accents;
+ data.gearTone=cutout?.heads[index]?.tone;
  return {data,label};
 }
 function regionColor(data,hair){

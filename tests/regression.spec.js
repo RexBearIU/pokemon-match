@@ -335,3 +335,72 @@ test('single reveal uses the avatar and full-frame analysis survives zoom',async
   await p.setViewportSize({width:360,height:740});
   await fits(p);
 });
+
+test('headwear matching requires a pair, preserves budget and reduces size bias',async({app:p})=>{
+  const report=await p.evaluate(()=>{
+    const probe=count=>{
+      const c=document.createElement('canvas');c.width=c.height=160;
+      c.heads=[{x:.5,y:.55,r:.125}];
+      const ctx=c.getContext('2d');ctx.fillStyle='white';
+      for(let i=0;i<count;i++)ctx.fillRect(56+32*i,40,12,26);
+      headwear(c,[],ctx.getImageData(0,0,160,160).data);
+      return c.heads[0].gear||null;
+    };
+    const photo=VISUAL[25].slice(),u={h:1.7,w:65};
+    const less=bodyFit(D[24],{...u,photo})>bodyFit(D[24],u);
+    const valid=Object.keys(gearNames).every(gear=>{
+      photo.gear=gear;
+      return photoWeights(photo).reduce((a,b)=>a+b)===60&&
+       photoLabels(photo).length===photoParts(D[0],photo).length&&
+       D.every(p=>photoScore(p,photo)>=0&&photoScore(p,photo)<=60.001);
+    });
+    return [probe(1),probe(2),less,valid];
+  });
+  expect(report).toEqual([null,'long',true,true]);
+});
+test('headwear controls stay independent and reset with replacement photos',async({app:p})=>{
+  await p.evaluate(()=>{
+    isolatePerson=async img=>{
+      const c=document.createElement('canvas');c.width=c.height=320;
+      c.getContext('2d').fillRect(60,20,200,280);
+      c.heads=[{x:.5,y:.28,r:.15,gear:'long'}];c.regions=[c,c];return c;
+    };
+  });
+  await p.click('#together');await fill(p);await fill(p,'b');
+  for(const prefix of ['','b'])await p.setInputFiles('#'+prefix+'photo',artwork);
+  const choice=p.locator('.gearChoice');
+  await expect(choice.first()).toBeVisible();await expect(choice.last()).toBeVisible();
+  await choice.first().selectOption('none');await choice.last().selectOption('ribbon');
+  const tags=()=>p.evaluate(()=>[identity.features.gear,partnerIdentity.features.gear]);
+  expect(await tags()).toEqual([null,'ribbon']);
+  await p.setInputFiles('#photo',artwork);
+  await expect.poll(tags).toEqual(['long','ribbon']);
+  await p.setViewportSize({width:360,height:740});await fits(p);
+  await submit(p);await expect(p.locator('.photoBreakdown progress')).toHaveCount(13);
+  await p.click('#homeLink');await p.click('#together');
+  await expect(choice.first()).toHaveValue('auto');await expect(choice.last()).toHaveValue('auto');
+});
+
+test('a costume can replace a weak head anchor only with paired extensions and clothing',async({app:p})=>{
+  const cases=await p.evaluate(()=>{
+    function probe(wings,shirt){
+      const c=document.createElement('canvas');c.width=c.height=160;
+      const fields=Array.from({length:6},()=>new Float32Array(160*160));
+      const ctx=c.getContext('2d');ctx.fillStyle='#edbb48';ctx.fillRect(60,43,40,40);
+      for(let i=0;i<wings;i++)ctx.fillRect(40+56*i,23,24,17);
+      ctx.fillStyle='#ca2020';
+      for(let i=0;i<2;i++)ctx.fillRect(61+31*i,71,8,9);
+      const data=ctx.getImageData(0,0,160,160).data;
+      for(let i=0;i<160*160;i++){
+        const x=i%160,y=Math.floor(i/160);
+        if(x>=60&&x<100&&y>=43&&y<83)fields[5][i]=1;
+        if(shirt&&y>90)fields[4][i]=1;
+        data[4*i+3]=0;
+      }
+      c.heads=[{x:.9,y:.3,r:.04}];headwear(c,fields,data);
+      return [c.heads[0].gear||null,!!c.heads[0].accents,data[4*(60*160+80)+3]];
+    }
+    return [probe(1,true),probe(2,false),probe(2,true)];
+  });
+  expect(cases).toEqual([[null,false,0],[null,false,0],['pointed',true,255]]);
+});

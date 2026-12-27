@@ -57,8 +57,14 @@ function setupIdentity(identity,prefix){
  let subject=0,choices=[];
  const choose=el('button','nextSubject','切換分析人物');
  choose.type='button';choose.hidden=true;
- $('palette').after(choose);
- choose.onclick=()=>{subject=choices[(choices.indexOf(subject)+1)%choices.length];syncPhoto()};
+ const gear=el('select','gearChoice');
+ gear.setAttribute('aria-label',prefix?'第二位頭飾造型':'第一位頭飾造型');
+ for(const [key,title] of Object.entries({auto:'頭飾 · 自動',none:'不計頭飾',...gearNames})){
+   gear.add(new Option(title,key));
+ }
+ gear.onchange=syncPhoto;
+ $('palette').after(choose,gear);
+ choose.onclick=()=>{gear.value="auto";subject=choices[(choices.indexOf(subject)+1)%choices.length];syncPhoto()};
  function busy(){
    identity.busy=loading||!!(identity.avatar&&$('usePhoto').checked&&only.checked&&phase==='pending');
    updateBusy();
@@ -109,6 +115,15 @@ function setupIdentity(identity,prefix){
    preview.parentElement.hidden=!active;
    context.clearRect(0,0,320,320);
    const result=active&&(!only.checked||cutout)?analyzeSource(source,only.checked?cutout:null,context,subject):null;
+   gear.hidden=!(result&&only.checked);
+   const detected=result?.data.gear;
+   gear.options[0].textContent=detected?'自動 · '+gearNames[detected]:'頭飾 · 自動';
+   if(result&&only.checked&&gear.value!=='auto'){
+     result.data.gear=gear.value==='none'?null:gear.value;
+     if(result.data.gear!==detected){
+       delete result.data.gearTone;delete result.data.accents;
+     }
+   }
    identity.features=result?.data||null;preview.hidden=!result;
    choose.hidden=!(active&&only.checked&&cutout&&choices.length>1);
    const note=phase==='pending'?'正在分析人物…':phase==='failed'?'人物分割無法使用。':'未能確認人物。';
@@ -140,7 +155,7 @@ function setupIdentity(identity,prefix){
    ctx.drawImage(source,(320-w)/2+x,(320-h)/2+y,w,h);
  }
  function clear(){
-   ++version;loading=false;cutout=null;phase='';source=null;picker.value='';message.textContent='';zoom.value=1;x=y=0;render();
+   ++version;gear.value='auto';loading=false;cutout=null;phase='';source=null;picker.value='';message.textContent='';zoom.value=1;x=y=0;render();
  }
  field.oninput=update;
  field.onblur=()=>{if(identity.handle)field.value=identity.handle};
@@ -197,7 +212,7 @@ function setupIdentity(identity,prefix){
    try{
      const img=new Image();img.src=url;await img.decode();
      if(id!==version)return;
-     loading=false;cutout=null;phase='pending';source=img;adjusted=false;subject=0;choices=[];x=y=0;zoom.value=1.05;render();message.textContent=identity.avatar?'':'裁切範圍內沒有可分析的圖片，請調整位置。';
+     loading=false;cutout=null;phase='pending';source=img;gear.value='auto';adjusted=false;subject=0;choices=[];x=y=0;zoom.value=1.05;render();message.textContent=identity.avatar?'':'裁切範圍內沒有可分析的圖片，請調整位置。';
      separate(img,id);
    }catch{if(id===version){loading=false;if(phase==='pending')phase='failed';syncPhoto();}if(id===version)message.textContent='無法讀取這張照片，請換一張圖片。'}
    finally{URL.revokeObjectURL(url)}
