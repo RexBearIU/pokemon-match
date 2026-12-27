@@ -253,3 +253,6 @@ main>p.sub.small,main>.sourceInfo{color:var(--ink);font-size:14px}
 #f .sourceHint{color:var(--sub);font-size:13px;display:block;margin-top:4px}
 #f .nextSubject{font-size:14px;padding:5px 0;background:transparent;color:var(--ac);text-decoration:underline}
 #f .nextSubject[hidden]{display:none}
+
+#f select.gearChoice{display:block;width:auto;max-width:100%;min-height:34px;margin:6px 0 0;font-size:14px;padding:4px 30px 4px 10px}
+#f select.gearChoice[hidden]{display:none}

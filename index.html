@@ -109,7 +109,7 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 }
 .privacyCode{display:inline-block;white-space:nowrap;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:.22em;padding:.32em .25em;border-radius:4px}.privacyCode:focus-visible{outline:2px solid currentColor;outline-offset:2px}.privacyCode:hover{text-decoration-thickness:2px}
 </style><link rel="stylesheet" href="theme.css">
-<link rel="stylesheet" href="finish.css?v=31"><link rel="stylesheet" href="plus.css?v=31"><link rel="stylesheet" href="field.css?v=33"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1460c9"><link rel="apple-touch-icon" href="app-180.png"></head>
+<link rel="stylesheet" href="finish.css?v=31"><link rel="stylesheet" href="plus.css?v=31"><link rel="stylesheet" href="field.css?v=34"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1460c9"><link rel="apple-touch-icon" href="app-180.png"></head>
 <body>
 <nav><div class="wrap"><strong><a id="homeLink" href="./" aria-label="寶可夢配對，回首頁"><span class="ball" aria-hidden="true"><i></i></span>寶可夢配對</a></strong>
 <button id="quiz" aria-pressed="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3Q12 11 20 12Q12 13 11 21Q10 13 2 12Q10 11 11 3ZM19 2v5m-2.5-2.5h5"/></svg>配對測驗</button><button id="dex" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M7 3v18M11 8h5M11 12h3"/></svg>全國圖鑑</button>
@@ -184,7 +184,7 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 </section>
 <p class="sub small" style="margin-top:20px">照片只在本機分析。收藏時，只有你同意保存的大頭貼縮圖會留在此瀏覽器。<a class="privacyCode" href="https://github.com/RexBearIU/pokemon-match" target="_blank" rel="noopener noreferrer" aria-label="在新分頁查看 GitHub 原始碼與照片隱私說明">GitHub 原始碼</a><br>這是非官方趣味測驗，寶可夢名稱與形象屬於各權利人。</p><details class="sourceInfo small sub"><summary>資料與圖片來源</summary><p>數值取自 <a href="https://pokeapi.co/" target="_blank" rel="noopener noreferrer">PokeAPI</a>，圖片來自 <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener noreferrer">PokeAPI 圖庫</a>。異色和特殊型態的代表色由圖片估算。部分型態僅有一種畫風。</p></details>
 </main>
-<script src="qr.js"></script><script src="extra.js"></script><script src="opening.js?v=31"></script><script src="mega.js"></script><script src="features.js?v=33"></script><script src="vision.js?v=33"></script><script src="person.js?v=33"></script><script src="share.js?v=33"></script><script src="data.js"></script>
+<script src="qr.js"></script><script src="extra.js"></script><script src="opening.js?v=31"></script><script src="mega.js"></script><script src="features.js?v=33"></script><script src="vision.js?v=34"></script><script src="person.js?v=34"></script><script src="share.js?v=34"></script><script src="data.js"></script>
 <script>
 const $=i=>document.getElementById(i),D=window.POKEMON||[];
 const TYPE=['','一般','格鬥','飛行','毒','地面','岩石','蟲','幽靈','鋼','火','水','草','電','超能力','冰','龍','惡','妖精'];
@@ -316,7 +316,8 @@ function scales(p,u){
 }
 function bodyFit(p,u){
  const [[a,b],[x,y]]=scales(p,u);
- return Math.exp(-Math.hypot(a-x,b-y)*(u.photo ? .78 : 2.1));
+ const distance=Math.hypot(a-x,b-y);
+ return Math.exp(-(u.photo ? .34 : 2.1)*distance);
 }
 function bodyReport(p,u){
  const [a,b]=scales(p,u);
@@ -341,7 +342,7 @@ function score(p,u){
   const body=100-(u.photo?60:0)-life-color;
   // With sparse inputs, shrink only the body component toward a neutral fit.
   const fit=bodyFit(p,u);
-  const shrink=u.photo?0:.2*(1-(life+color)/55);
+  const shrink=.2*(1-(life+color)/(u.photo?28:55));
   parts.push(['相對體型',body*(fit+shrink*(.5-fit)),body]);
   if(life)parts.push(['生活與個性',life*traits.reduce((n,[w,v])=>n+w*v,0)/answered,life]);
   if(color){
@@ -359,9 +360,9 @@ function analysis(p,v,parts,sum,max,user){
 
   return el('div','an',el('h2','','得分明細'),tb,el('details','scoring',el('summary','','ⓘ 分數怎麼算？'),
     el('p','fx','相似度＝總分 ÷ 滿分＝'+f(sum)+' ÷ '+max+'＝'+Math.round(v*100)+'%'),
-    ...(user.photo?[el('p','fx','照片得分＝'+photoParts(p,user.photo).map((n,i)=>visualNames[i]+' '+f(n*photoWeights(user.photo)[i])+'／'+photoWeights(user.photo)[i]).join(' ＋ ')),
-    el('p','sub',(user.personOnly?'分析原圖中的人物與穿搭，重疊人物或道具仍可能混入。':'分析含背景的原圖。')+'配色看整體 35%、頭髮 20%、服裝 45%，缺少的區域由整體補足。分段寬度比較上、中、下三段。風格依光線、色彩對比和紋理計算。'+(user.photo.closeUp?'特寫照降低輪廓權重。':user.photo.fullScene?'全圖模式降低輪廓權重。':''))]:[]),
-    el('p','sub','訓練家以 168 公分、62 公斤為遊戲基準，體重依身高平方換算。寶可夢以圖鑑的身高和相對重量排序。有照片且完整作答時，照片占 60%、體型占 12%、生活與個性占 18%、顏色占 10%。生活題比對屬性，做事風格比對能力排名。喜歡的顏色符合主色得滿分，出現在配色中也有部分分數。未填的選項會把權重分給體型。'),
+    ...(user.photo?[el('p','fx','照片得分＝'+photoParts(p,user.photo).map((n,i)=>photoLabels(user.photo)[i]+' '+f(n*photoWeights(user.photo)[i])+'／'+photoWeights(user.photo)[i]).join(' ＋ ')),
+    el('p','sub',(user.personOnly?'分析原圖中的人物與穿搭，重疊人物或道具仍可能混入。':'分析含背景的原圖。')+'配色看整體 35%、頭髮 20%、服裝 45%，缺少的區域由整體補足。分段寬度比較上、中、下三段。風格分數有七成比較單項，三成比較光線、色彩、紋理和輪廓組成的六種風格。'+(user.photo.gear?'頭飾占照片的 18 分，依造型標記比對，自動偵測時也參考色彩。未標記的種類也能配對。':user.photo.closeUp?'特寫照降低輪廓權重。':user.photo.fullScene?'全圖模式降低輪廓權重。':''))]:[]),
+    el('p','sub','訓練家以 168 公分、62 公斤為遊戲基準，體重依身高平方換算。寶可夢以圖鑑的身高和相對重量排序。有照片且完整作答時，照片占 60%、體型占 12%、生活與個性占 18%、顏色占 10%。生活題比對屬性，做事風格比對能力排名。喜歡的顏色符合主色得滿分，出現在配色中也有部分分數。未填的選項會把權重分給體型。有照片時會縮小體型分數的差距，選填資料越少，體型分數越往中間調整。'),
     ...(!user.photo?[el('p','sub','沒有照片時，完整作答的體型占 45%、生活與個性占 35%、顏色占 20%。選填資料越少，體型分數越往中間調整。只填身高體重時最高 90 分。')]:[])));
 }
 function art(p,cls='thumb'){
@@ -389,10 +390,10 @@ function show(k,firstUser=user){
   const why=[];
   if(user.photo){
     const matches=photoParts(p,user.photo);
-    const best=visualNames[matches.indexOf(Math.max(...matches))];
-    const [soft,sharp,energy]=styleAxes(user.photo);
-    const mood=soft>.36&&sharp<.75?'柔和可愛':energy>.53?'鮮明活潑':sharp>.78?'對比強烈':'自然沉穩';
-    why.push('照片風格偏'+mood+'，和'+p.n+'最像的地方是'+best+'，照片總分 '+photoScore(p,user.photo).toFixed(1)+'／60');
+    const best=photoLabels(user.photo)[matches.indexOf(Math.max(...matches))];
+    const mood=moodName(user.photo);
+    const look=user.photo.gear?'照片中的'+gearNames[user.photo.gear]+'造型'+(user.photo.accents?'和兩側紅色點綴':'')+'已納入比對':'照片風格偏'+mood;
+    why.push(look+'，和'+p.n+'最像的地方是'+best+'，照片總分 '+photoScore(p,user.photo).toFixed(1)+'／60');
   }
   if(user.c!==''&&p.c==user.c)why.push('牠的主色正是你喜歡的'+COLOR[p.c]+'色');
   for(const q in LIFE)if(user[q]!==''){const [n,ts]=LIFE[q][user[q]],t=p.t.find(t=>ts.includes(t));if(t)why.push('你選了「'+n+'」，和牠的'+TYPE[t]+'屬性很搭')}
@@ -411,7 +412,7 @@ function show(k,firstUser=user){
   if(user.photo){
     const details=el('div','photoBreakdown',el('strong','','照片比對 · 60%'));
     const scores=photoParts(p,user.photo);
-    for(const [i,title] of visualNames.entries()){
+    for(const [i,title] of photoLabels(user.photo).entries()){
       const points=photoWeights(user.photo)[i],meter=el('progress');
       meter.max=1;meter.value=scores[i];meter.setAttribute('aria-label',title);
       details.append(el('div','breakRow',title,meter,el('b','',(scores[i]*points).toFixed(1)+' / '+points)));

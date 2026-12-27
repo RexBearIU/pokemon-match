@@ -67,6 +67,50 @@ function describePhoto(image,portrait=false,region=""){
  const shape=[...widths.map((v,i)=>v/Math.max(1,rows[i])),mirrored/count,Math.min(1,variation/(4*bw))];
  return [...bins.map(n=>n/weight),light/weight,sat/weight,texture/(edges||1),bw/(bw+bh),count/(bw*bh),...spatial,...shape,Math.sqrt(Math.max(0,light2/weight-(light/weight)**2))].map(v=>+v.toFixed(4));
 }
+// Optional silhouette tags are shared by species and their colour variants.
+// Partial catalogue: untagged artwork gets a neutral prior, never exclusion.
+const earShapes={
+ long:new Set([29,30,32,33,39,40,133,134,135,136,196,197,311,312,327,427,428,470,471,531,659,660,700,813,814,815]),
+ pointed:new Set([25,26,27,28,35,36,37,38,52,53,58,59,63,64,65,94,104,105,125,172,173,183,184,190,209,215,228,229,246,261,262,300,301,309,310,359,403,404,405,417,431,432,447,448,461,479,494,506,507,508,509,510,570,571,572,573,587,653,654,655,677,678,702,725,726,727,744,745,777,778,807,827,828,835,836,877,906,907,908,921,922,923]),
+ round:new Set([19,20,56,57,143,161,162,179,180,181,216,217,231,263,264,298,325,363,399,400,446,498,499,500,501,502,613,614,674,675,759,760,819,820,862,924,925,926,927]),
+ ribbon:new Set([12,35,36,39,40,173,174,175,176,182,200,238,267,281,282,303,315,406,407,420,421,429,468,478,490,531,546,547,549,572,573,648,666,669,670,671,700,719,730,742,743,764,801,858,869,926,927])
+};
+const cheekMarks=new Set([25,26,172,311,312,327,417,587,702,777,778,877,921,922,923]);
+function gearFit(p,photo){
+ const tag=photo.gear;
+ const id=p.base||p.id;
+ if(earShapes[tag]?.has(id)){
+   if(!photo.gearTone)return 1;
+   // Compare the accessory with occupied cells in the top third of the art.
+   const [light,chroma]=photo.gearTone,ref=VISUAL[p.id];
+   let area=0,d=0;
+   for(const i of [20,23,26]){
+     area+=ref[i];
+     d+=ref[i]*(Math.abs(ref[i+1]-light)+.55*Math.abs(ref[i+2]-chroma));
+   }
+   const colour=.6+.4*Math.exp(-3*d/Math.max(.001,area));
+   return photo.accents ? .55*colour+.45*Number(cheekMarks.has(id)):colour;
+ }
+ if(tag==='pointed'&&earShapes.long.has(id))return .72;
+ if(tag==='long'&&earShapes.pointed.has(id))return .49;
+ return .24;
+}
+// Style is a visual resemblance, not a personality label. Scale every
+// axis to 0..1 and compare the same cues on both sides.
+const moods=['柔和可愛','俐落帥氣','清雅','圓潤呆萌','強烈霸氣','深色神祕'];
+function moodAxes(f){
+ const [soft,sharp,energy]=styleAxes(f);
+ const light=f[15],round=Math.min(1,f[19]/.78)*(1-Math.abs(2*f[18]-1));
+ return [.5*soft+.3*light+.2*energy,.45*sharp+.3*f[50]+.25*(1-light),
+   .35*soft+.35*(1-f[16])+.3*light,.45*round+.35*soft+.2*f[50],
+   .45*energy+.4*sharp+.15*f[51],.55*(1-light)+.25*sharp+.2*(1-f[16])];
+}
+function moodName(f){
+ const values=moodAxes(f);
+ return moods[values.indexOf(Math.max(...values))];
+}
+const gearNames={pointed:'尖耳',long:'長耳',round:'圓耳',ribbon:'蝴蝶結／花飾'};
+function photoLabels(f){return f.gear?[...visualNames,'頭飾造型']:visualNames}
 function photoParts(p,photo){
  const ref=VISUAL[p.id];
  const overlap=data=>Math.min(1,ref.slice(0,15).reduce((s,n,i)=>s+Math.min(n,data[i]),0));
@@ -86,10 +130,12 @@ function photoParts(p,photo){
  const blend=.7*Math.min(1,energy/.025);
  const pattern=(1-blend)*Math.exp(-delta/2.4)+blend*contrast;
  const style=styleAxes(photo),target=styleAxes(ref);
+ const mood=moodAxes(photo),other=moodAxes(ref);
+ const styleFit=Math.exp(-5*mood.reduce((sum,v,i)=>sum+Math.abs(v-other[i]),0)/mood.length);
  return [color,near(photo[15],ref[15],3),near(photo[16],ref[16],3),
    near(photo[18],ref[18],6),near(photo[19],ref[19],4),width,
    near(photo[50],ref[50],4),near(photo[51],ref[51],3),pattern,
-   ...style.map((v,i)=>near(v,target[i],4))];
+   ...style.map((v,i)=>.7*near(v,target[i],4)+.3*styleFit),...(photo.gear?[gearFit(p,photo)]:[])];
 }
 // Photographic style, not a prediction of personality.
 function styleAxes(f){
@@ -100,7 +146,8 @@ function styleAxes(f){
 const visualNames=['配色','明暗','鮮豔度','寬高比','填滿度','分段寬度','對稱度','邊緣起伏','局部明暗','柔和感','銳利感','活力感'];
 const visualWeights=[14,3,3,4,3,5,3,2,8,5,5,5];
 const portraitWeights=[14,4,3,1,1,2,1,1,10,8,8,7];
-function photoWeights(photo){return photo.closeUp||photo.fullScene?portraitWeights:visualWeights}
+const gearWeights=[14,2,2,2,2,3,2,1,4,4,3,3,18];
+function photoWeights(photo){return photo.gear?gearWeights:photo.closeUp||photo.fullScene?portraitWeights:visualWeights}
 function photoScore(p,photo){
  const weights=photoWeights(photo);
  return photoParts(p,photo).reduce((sum,n,i)=>sum+n*weights[i],0);
