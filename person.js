@@ -28,6 +28,28 @@ async function isolatePerson(img){
  canvas.width=Math.max(1,Math.round(img.width*k));canvas.height=Math.max(1,Math.round(img.height*k));
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
  ctx.drawImage(img,0,0,canvas.width,canvas.height);
+ const full=segmentFrame(model,canvas,ctx);
+ if(full||!canvas.hasBody)return full;
+ // A small subject may disappear in the downscaled frame. Retry once using
+ // the central window, then map all outputs back to the same crop coordinates.
+ const side=Math.min(img.width,img.height)*.56;
+ const tile=document.createElement('canvas');tile.width=tile.height=448;
+ const tc=tile.getContext('2d',{willReadFrequently:true});
+ tc.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,448,448);
+ const found=segmentFrame(model,tile,tc);
+ if(!found)return null;
+ const w=canvas.width,h=canvas.height,d=.56*Math.min(w,h);
+ function project(source){
+   const a=document.createElement('canvas');a.width=w;a.height=h;
+   a.getContext('2d').drawImage(source,(w-d)/2,(h-d)/2,d,d);
+   return a;
+ }
+ const mask=project(found);
+ mask.heads=found.heads.map(a=>({...a,x:.5+(a.x-.5)*d/w,y:.5+(a.y-.5)*d/h,r:a.r*.56}));
+ mask.regions=found.regions.map(project);
+ return mask;
+}
+function segmentFrame(model,canvas,ctx){
  const result=model.segment(canvas);
  try{
    const masks=result.confidenceMasks,fields=masks.map(m=>m.getAsFloat32Array());
@@ -37,17 +59,21 @@ async function isolatePerson(img){
    // Foreground is the union of the body classes. A boundary between hair
    // and skin can be confidently foreground even if neither class wins by 70%.
    const heads=new Uint8Array(width*height);
-   let kept=0;
+   let kept=0,body=0;
    for(let i=0;i<heads.length;i++){
      let category=1;
      for(let j=2;j<fields.length;j++)if(fields[j][i]>fields[category][i])category=j;
-     const fg=1-fields[0][i];
-     if(fg<.65||pixels.data[4*i+3]<128){pixels.data[4*i+3]=0;continue}
+     // Class 5 covers carried objects and accessories, not clothing.
+     const fg=fields[1][i]+fields[2][i]+fields[3][i]+fields[4][i];
+     if(fields[4][i]+fields[2][i]>.65)body++;
+     const hairEdge=category===1&&fields[1][i]>.43&&fields[1][i]>fields[0][i];
+     if((fg<.65&&!hairEdge)||pixels.data[4*i+3]<128){pixels.data[4*i+3]=0;continue}
      kept++;
      if(fields[3][i]+fields[1][i]>.65)heads[i]=1;
      if((category===1||category===4)&&fields[category][i]>.52&&fg>.8)
        details[category===1?0:1].data.set(pixels.data.subarray(i*4,i*4+4),i*4);
    }
+   canvas.hasBody=body>=width*height*.006;
    if(kept<.008*width*height)return null;
    canvas.heads=headRegions(heads,width,height);
    if(!canvas.heads.length)return null;
@@ -116,15 +142,26 @@ function centeredRegion(ctx,heads,geometry){
  for(let i=0;i<labels.length;i++)if(!best||weight<55||labels[i]!==best)px[i*4+3]=0;
  ctx.putImageData(img,0,0);
 }
+function regionColor(data,hair){
+ const warm=data[0]+data[1];
+ if(hair&&data[15]<.42&&warm>.23&&data[1]>.08&&data[12]>.16)return '深棕色';
+ if(data[12]>.58)return '黑色';
+ // Limit the label to meaningful colors. The score still uses every bin.
+ const labels=palette(data).split('、');
+ const bins=data.slice(0,15).sort((a,b)=>b-a);
+ if(bins[0]>.7||bins[1]<.12)return labels[0];
+ if(data[1]+data[2]>.65&&data[2]>.2)return '黃橘色';
+ return labels.slice(0,2).join('、');
+}
 function regions(cutout,geometry,data,mask){
  const a=document.createElement('canvas');a.width=a.height=320;
  const ctx=a.getContext('2d',{willReadFrequently:true});
- const [hair,clothes]=cutout.regions.map(src=>{
+ const [hair,clothes]=cutout.regions.map((src,i)=>{
    ctx.clearRect(0,0,320,320);ctx.drawImage(src,...geometry);
    ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,0,0);
    ctx.globalCompositeOperation='source-over';
-   return describePhoto(a,true);
+   return describePhoto(a,true,i===0?'hair':'clothes');
  });
  data.hair=hair;data.clothes=clothes;
- return [hair?'髮色 '+palette(hair):'未辨識到頭髮',clothes?'服裝 '+palette(clothes):'未辨識到服裝'].join(' · ');
+ return [hair?'髮色 '+regionColor(hair,true):'未辨識到頭髮',clothes?'服裝 '+regionColor(clothes,false):'未辨識到服裝'].join(' · ');
 }

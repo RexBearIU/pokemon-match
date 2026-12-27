@@ -255,3 +255,41 @@ test('privacy link, no popup on load and capped history',async({app:p})=>{
   expect(records).toHaveLength(10);
   expect(Object.keys(records[0]).sort()).toEqual(['id','score','time']);
 });
+test('segmentation excludes a held object while retaining uncertain hair edges',async({app:p})=>{
+  const result=await p.evaluate(()=>{
+    const c=document.createElement('canvas');c.width=c.height=100;
+    const ctx=c.getContext('2d');ctx.fillRect(0,0,100,100);
+    const fields=Array.from({length:6},()=>new Float32Array(10000));
+    for(let i=0;i<10000;i++){
+      const x=i%100;
+      if(x===30){fields[1][i]=.49;fields[0][i]=.41;fields[2][i]=.1}
+      else fields[x<30?0:x<60?1:x<75?4:5][i]=1;
+    }
+    const model={segment:()=>({confidenceMasks:fields.map(a=>({getAsFloat32Array:()=>a})),close(){}})};
+    const mask=segmentFrame(model,c,ctx);
+    return [10,30,40,70,80].map(x=>mask.getContext('2d').getImageData(x,50,1,1).data[3]);
+  });
+  expect(result).toEqual([0,255,255,255,0]);
+});
+test('small subject retry projects mask and hair back to a wide image',async({app:p})=>{
+  const result=await p.evaluate(async()=>{
+    let calls=0,closed=0;
+    segmenter=Promise.resolve({segment(c){
+      calls++;
+      const n=c.width*c.height,fields=Array.from({length:6},()=>new Float32Array(n));
+      for(let i=0;i<n;i++){
+        const x=(i%c.width)/c.width,y=Math.floor(i/c.width)/c.height;
+        const body=Math.abs(x-.5)<.15&&y>.3&&y<.8;
+        fields[!body?0:calls===1||y>.5?4:1][i]=1;
+      }
+      return {confidenceMasks:fields.map(a=>({getAsFloat32Array:()=>a})),close(){closed++}};
+    }});
+    const img=document.createElement('canvas');img.width=640;img.height=400;
+    img.getContext('2d').fillRect(0,0,640,400);
+    const mask=await isolatePerson(img);
+    const alpha=(c,x,y)=>c.getContext('2d').getImageData(x,y,1,1).data[3];
+    return [calls,closed,mask.width,mask.height,alpha(mask,320,180),alpha(mask,250,180),
+      alpha(mask.regions[0],320,180),alpha(mask.regions[1],320,235)];
+  });
+  expect(result).toEqual([2,2,640,400,255,0,255,255]);
+});
