@@ -67,7 +67,7 @@ function segmentFrame(model,canvas,ctx){
      const fg=fields[1][i]+fields[2][i]+fields[3][i]+fields[4][i];
      if(fields[4][i]+fields[2][i]>.65)body++;
      const hairEdge=category===1&&fields[1][i]>.43&&fields[1][i]>fields[0][i];
-     if((fg<.65&&!hairEdge)||pixels.data[4*i+3]<128){pixels.data[4*i+3]=0;continue}
+     if((fg<.72&&!hairEdge)||pixels.data[4*i+3]<128){pixels.data[4*i+3]=0;continue}
      kept++;
      if(fields[3][i]+fields[1][i]>.65)heads[i]=1;
      if((category===1||category===4)&&fields[category][i]>.52&&fg>.8)
@@ -77,8 +77,20 @@ function segmentFrame(model,canvas,ctx){
    if(kept<.008*width*height)return null;
    canvas.heads=headRegions(heads,width,height);
    if(!canvas.heads.length)return null;
+   // Hands and held props near the face can be classified as fabric. Avoid
+   // sampling those pixels as wardrobe or mixing vivid accessories into skin.
+   for(let i=0;i<width*height;i++){
+     const j=i*4;
+     if(!pixels.data[j+3]||fields[1][i]+fields[3][i]>.55)continue;
+     const x=i%width,y=Math.floor(i/width);
+     if(!canvas.heads.some(a=>a.r>.035&&Math.hypot(x-a.x*width,y-a.y*height)<1.65*a.r*Math.min(width,height)))continue;
+     if(fields[4][i]<.8)details[1].data[j+3]=0;
+     const red=pixels.data[j],green=pixels.data[j+1],blue=pixels.data[j+2];
+     const chroma=Math.max(red,green,blue)-Math.min(red,green,blue);
+     if(fields[5][i]>.045&&fields[4][i]<.8||chroma>95&&fields[2][i]<.85&&fields[4][i]<.8)pixels.data[j+3]=0;
+   }
    ctx.putImageData(pixels,0,0);
-   canvas.regions=details.map(data=>{const a=document.createElement('canvas');a.width=width;a.height=height;a.getContext('2d').putImageData(data,0,0);return a});
+   canvas.regions=details.map(data=>{const a=document.createElement('canvas');a.width=width;a.height=height;a.getContext('2d',{willReadFrequently:true}).putImageData(data,0,0);return a});
    return canvas;
  }finally{result.close()}
 }
@@ -112,35 +124,65 @@ function headRegions(mask,w,h){
  });
  return heads.sort((a,b)=>b.priority-a.priority).slice(0,8);
 }
-// Use the chosen head to anchor a connected subject, even on a crowded background.
-function centeredRegion(ctx,heads,geometry){
+// Work in original mask coordinates. Only an explicit subject selection can
+// change the anchor. The avatar crop never defines the analysis boundary.
+function centeredRegion(ctx,heads,geometry,index=0){
+ const {width,height}=ctx.canvas;
  const [x0,y0,w,h]=geometry;
- const points=heads.map(a=>({x:x0+a.x*w,y:y0+a.y*h,r:a.r*Math.min(w,h)}))
-   .filter(a=>Math.hypot(a.x-160,a.y-160)<165+a.r);
- const distance=a=>Math.hypot(a.x-160,a.y-130)/(65+a.r);
- points.sort((a,b)=>distance(a)-distance(b));
- const head=points[0];
- if(!head){ctx.clearRect(0,0,320,320);return}
- const img=ctx.getImageData(0,0,320,320),px=img.data;
- const others=points.slice(1).filter(b=>Math.hypot(head.x-b.x,head.y-b.y)>1.3*(head.r+b.r)&&b.r>head.r*.4);
+ const points=heads.map(a=>({x:x0+a.x*w,y:y0+a.y*h,r:a.r*Math.min(w,h)}));
+ const head=points[index];
+ if(!head){ctx.clearRect(0,0,width,height);return null}
+ const img=ctx.getImageData(0,0,width,height),px=img.data;
+ const others=points.filter(b=>Math.hypot(head.x-b.x,head.y-b.y)>1.3*(head.r+b.r)&&b.r>head.r*.4);
+ const cost=(x,y,a)=>(x-a.x)**2+(y-a.y)**2*(y>a.y ? .16 : 1);
  let best=0,weight=0;
- const labels=components(320,320,i=>{
+ const labels=components(width,height,i=>{
    if(px[i*4+3]<128)return false;
-   const x=i%320,y=Math.floor(i/320);
-   if((x-160)**2+(y-160)**2>25600)return false;
-   const cost=a=>(x-a.x)**2+(y-a.y)**2*(y > a.y ? .16 : 1);
-   return !others.some(b=>cost(b)<cost(head));
+   const x=i%width,y=Math.floor(i/width);
+   for(const b of others)if(cost(x,y,b)<cost(x,y,head))return false;
+   return true;
  },(id,q,n)=>{
    let score=0;
    for(let j=0;j<n;j++){
-     const x=q[j]%320,y=Math.floor(q[j]/320);
-     const d=((x-head.x)**2+(y-head.y)**2)/Math.max(400,head.r**2);
+     const x=q[j]%width,y=Math.floor(q[j]/width);
+     const d=((x-head.x)**2+(y-head.y)**2)/Math.max(36,head.r**2);
      score+=1/(1+d*d);
    }
-   if(n>=500&&score>weight){best=id;weight=score}
+   if(n>=Math.max(20,width*height*.0008)&&score>weight){best=id;weight=score}
  });
- for(let i=0;i<labels.length;i++)if(!best||weight<55||labels[i]!==best)px[i*4+3]=0;
+ if(!best||weight<Math.min(55,head.r**2*.2)){ctx.clearRect(0,0,width,height);return null}
+ let left=width,right=0,top=height,bottom=0;
+ for(let i=0;i<labels.length;i++){
+   if(labels[i]!==best){px[i*4+3]=0;continue}
+   const x=i%width,y=Math.floor(i/width);
+   left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+ }
  ctx.putImageData(img,0,0);
+ return [left,top,right-left+1,bottom-top+1];
+}
+function analyzeSource(source,cutout,ctx,index=0){
+ const input=cutout||source,w=input.width,h=input.height;
+ let subject=input,bounds=[0,0,w,h];
+ if(cutout){
+   subject=document.createElement('canvas');subject.width=w;subject.height=h;
+   const layer=subject.getContext('2d',{willReadFrequently:true});
+   layer.drawImage(input,0,0);
+   bounds=centeredRegion(layer,cutout.heads,[0,0,w,h],index);
+   if(!bounds)return null;
+ }
+ const [x,y,bw,bh]=bounds,k=308/Math.max(bw,bh);
+ const rect=[(320-bw*k)/2,(320-bh*k)/2,bw*k,bh*k];
+ const geometry=[...bounds,...rect];
+ const sample=document.createElement('canvas');sample.width=sample.height=320;
+ const sc=sample.getContext('2d',{willReadFrequently:true});
+ sc.drawImage(subject,...geometry);
+ ctx.drawImage(sample,0,0);
+ const data=describePhoto(sample);
+ if(!data)return null;
+ const label=cutout?regions(cutout,geometry,data,sample):'全圖色調 · '+palette(data);
+ data.fullScene=!cutout;
+ data.closeUp=!!cutout&&cutout.heads[index].r*Math.min(w,h)/bh>.21;
+ return {data,label};
 }
 function regionColor(data,hair){
  const warm=data[0]+data[1];
@@ -160,7 +202,7 @@ function regions(cutout,geometry,data,mask){
    ctx.clearRect(0,0,320,320);ctx.drawImage(src,...geometry);
    ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,0,0);
    ctx.globalCompositeOperation='source-over';
-   return describePhoto(a,true,i===0?'hair':'clothes');
+   return describePhoto(a,false,i===0?'hair':'clothes');
  });
  data.hair=hair;data.clothes=clothes;
  return [hair?'髮色 '+regionColor(hair,true):'未辨識到頭髮',clothes?'服裝 '+regionColor(clothes,false):'未辨識到服裝'].join(' · ');

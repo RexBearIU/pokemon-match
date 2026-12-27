@@ -138,7 +138,7 @@ test('synthetic mask rejects background and isolates the closest subject',async(
   });
   expect(data).toEqual([255,0]);
 });
-test('paste and drop target only the requested trainer, crop throttles bursts',async({app:p})=>{
+test('paste and drop target only the requested trainer, crop leaves analysis unchanged',async({app:p})=>{
   await p.click('#together');
   await p.evaluate(async()=>{
     const blob=await (await fetch('app-512.png')).blob();
@@ -155,13 +155,13 @@ test('paste and drop target only the requested trainer, crop throttles bursts',a
   await expect(p.locator('#avatar')).toBeVisible();
   await p.uncheck('#personOnly');await p.uncheck('#bpersonOnly');
   await p.evaluate(()=>{
-    const fn=describePhoto;window.reads=0;
+    const fn=describePhoto;window.reads=0;window.previousFeatures=identity.features;
     describePhoto=(...args)=>{window.reads++;return fn(...args)};
     const z=document.querySelector('#zoom');
     for(let i=0;i<50;i++){z.value=1+i*.05;z.dispatchEvent(new Event('input',{bubbles:true}))}
   });
-  await expect.poll(()=>p.evaluate(()=>reads)).toBeGreaterThan(0);
-  expect(await p.evaluate(()=>reads)).toBeLessThanOrEqual(4);
+  await p.dispatchEvent('#zoom','change');
+  expect(await p.evaluate(()=>reads===0&&previousFeatures===identity.features&&!!previousFeatures)).toBe(true);
   const crop=()=>p.evaluate(()=>document.querySelector('#avatar').toDataURL());
   const old=await crop(),r=await p.locator('#avatar').boundingBox();
   await p.mouse.move(r.x+24,r.y+24);await p.mouse.down();await p.mouse.move(r.x+45,r.y+39,{steps:4});await p.mouse.up();
@@ -292,4 +292,46 @@ test('small subject retry projects mask and hair back to a wide image',async({ap
       alpha(mask.regions[0],320,180),alpha(mask.regions[1],320,235)];
   });
   expect(result).toEqual([2,2,640,400,255,0,255,255]);
+});
+
+test('style, outline and close-up weights use consistent reference dimensions',async({app:p})=>{
+  const report=await p.evaluate(()=>{
+    const c=document.createElement('canvas');c.width=c.height=64;
+    const ctx=c.getContext('2d');
+    ctx.fillStyle='#dddddd';ctx.fillRect(0,0,64,32);ctx.fillRect(16,32,32,32);
+    const a=describePhoto(c);
+    ctx.clearRect(0,0,64,64);ctx.fillRect(16,0,32,32);ctx.fillRect(0,32,64,32);
+    const b=describePhoto(c);
+    ctx.fillStyle='#111111';ctx.fillRect(0,32,64,32);
+    const d=describePhoto(c);
+    const weights=[a,{closeUp:true},{fullScene:true}].map(f=>photoWeights(f));
+    return {
+      valid:Object.values(VISUAL).every(f=>f.length===53&&f.every(Number.isFinite)),
+      sums:weights.map(w=>w.reduce((a,b)=>a+b)),
+      less:weights[1][3]<weights[0][3],
+      bands:a[18]===b[18]&&a[19]===b[19]&&a[47]>b[47]&&a[49]<b[49],
+      contrast:styleAxes(d)[1]>styleAxes(b)[1]&&styleAxes(d)[0]<styleAxes(b)[0],
+      identical:photoScore({id:25},VISUAL[25])
+    };
+  });
+  expect(report.identical).toBeCloseTo(60,1);
+  expect(report).toMatchObject({valid:true,sums:[60,60,60],less:true,bands:true,contrast:true});
+});
+
+test('single reveal uses the avatar and full-frame analysis survives zoom',async({app:p})=>{
+  await fill(p);await photo(p);
+  const before=await p.evaluate(()=>JSON.stringify(identity.features));
+  await p.evaluate(()=>{
+    const z=document.getElementById('zoom');
+    z.value=2.6;z.dispatchEvent(new Event('input'));z.dispatchEvent(new Event('change'));
+  });
+  expect(await p.evaluate(()=>JSON.stringify(identity.features))).toEqual(before);
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  await p.click('.go');
+  await expect(p.locator('.openingFaces canvas')).toHaveCount(1);
+  await p.keyboard.press('Escape');
+  await expect(p.locator('.photoBreakdown progress')).toHaveCount(12);
+  await fits(p);
+  await p.setViewportSize({width:360,height:740});
+  await fits(p);
 });
