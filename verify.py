@@ -1,4 +1,4 @@
-"""Compare public v58 files with the current site. Never reads user photos."""
+"""Compare public v59 files with the current site. Never reads user photos."""
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path

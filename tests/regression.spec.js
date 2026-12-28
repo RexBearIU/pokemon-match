@@ -245,6 +245,7 @@ test('dual reveal, member change, stored choices and reset',async({app:p})=>{
 });
 test('privacy link, no popup on load and capped history',async({app:p})=>{
   const link=p.locator('.privacyCode');
+  await expect(link.locator('..')).toHaveText(/^照片只在裝置上分析。/);
   await expect(link).toHaveAttribute('href','https://github.com/RexBearIU/pokemon-match');
   await expect(link).toHaveAttribute('rel',/noopener/);
   expect(p.context().pages()).toHaveLength(1);
