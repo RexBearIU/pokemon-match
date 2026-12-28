@@ -132,7 +132,7 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 <div class="two variants">
 <label>配對型態<select id="evolution"><option value="all">全部型態</option><option value="base">一般型態</option><option value="mega">只配 Mega</option></select></label>
 <label>色彩<select id="tone"><option value="auto">自動配色</option><option value="normal">一般色</option><option value="shiny">只配異色</option></select></label>
-<div class="notice"><span id="toneNote">依照片和喜歡的顏色選擇配色，同分時優先選一般色。</span></div></div><div class="personal">
+<div class="notice"><span id="toneNote">通常為一般色，照片配色明顯更接近異色時才會切換。</span></div></div><div class="personal">
 <div class="identity">
 <div class="avatarBox"><canvas id="avatar" width="320" height="320" hidden aria-label="拖曳調整大頭貼"></canvas><svg id="placeholder" width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg></div>
 <div class="photoTitle">個人照片<div class="notice">選一張人物清楚的照片。</div></div>
@@ -143,7 +143,7 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 <label><input type="checkbox" id="usePhoto" checked>用照片配對</label>
 <label><input type="checkbox" id="showPhoto" checked>在分享卡顯示照片</label>
 <div class="sampling"><canvas id="sample" width="320" height="320" hidden aria-label="配對採樣範圍"></canvas><div>
-<label><input type="checkbox" id="personOnly" checked>只分析人物</label><small class="sourceHint">分析原圖，不受頭像裁切影響</small>
+<label><input type="checkbox" id="personOnly" checked>人物優先</label><small class="sourceHint">偵測到圖鑑圖片時，改用圖片比對</small>
 <div id="palette" role="status"></div></div></div></div>
 <div id="photoMsg" role="status"></div><div class="socialFields" hidden><label>IG 帳號（選填）<input id="ig" autocomplete="off" autocapitalize="none" spellcheck="false" type="text" placeholder="@帳號或個人頁網址"></label><div id="igWarning" hidden>請檢查帳號格式，否則分享卡不會顯示帳號。</div>
 <div class="notice"><a id="igLink" target="_blank" rel="noopener noreferrer" hidden>開啟 IG 個人頁</a></div></div>
@@ -182,9 +182,9 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 <div id="tb" class="tiles"></div>
 <button id="more">再顯示 60 筆</button>
 </section>
-<p class="sub small" style="margin-top:20px">照片只在本機分析。收藏時，只有你同意保存的大頭貼縮圖會留在此瀏覽器。<a class="privacyCode" href="https://github.com/RexBearIU/pokemon-match" target="_blank" rel="noopener noreferrer" aria-label="在新分頁查看 GitHub 原始碼與照片隱私說明">GitHub 原始碼</a><br>這是非官方趣味測驗，寶可夢名稱與形象屬於各權利人。</p><details class="sourceInfo small sub"><summary>資料與圖片來源</summary><p>數值取自 <a href="https://pokeapi.co/" target="_blank" rel="noopener noreferrer">PokeAPI</a>，圖片來自 <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener noreferrer">PokeAPI 圖庫</a>。異色和特殊型態的代表色由圖片估算。部分型態僅有一種畫風。</p></details>
+<p class="sub small" style="margin-top:20px">本機測試版 · 照片只在裝置上分析。首次使用照片會載入約 19 MB 的人物分割檔案。收藏時，只有你同意保存的大頭貼縮圖會留在此瀏覽器。<a class="privacyCode" href="https://github.com/RexBearIU/pokemon-match" target="_blank" rel="noopener noreferrer" aria-label="在新分頁查看 GitHub 原始碼與照片隱私說明">GitHub 已發布版原始碼</a><br>這是非官方趣味測驗，寶可夢名稱與形象屬於各權利人。</p><details class="sourceInfo small sub"><summary>資料與圖片來源</summary><p>數值取自 <a href="https://pokeapi.co/" target="_blank" rel="noopener noreferrer">PokeAPI</a>，圖片來自 <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener noreferrer">PokeAPI 圖庫</a>。異色和特殊型態的代表色由圖片估算。部分型態僅有一種畫風。</p></details>
 </main>
-<script src="qr.js"></script><script src="extra.js"></script><script src="opening.js?v=31"></script><script src="mega.js"></script><script src="features.js?v=35"></script><script src="vision.js?v=35"></script><script src="person.js?v=35"></script><script src="share.js?v=35"></script><script src="data.js"></script>
+<script src="qr.js"></script><script src="extra.js"></script><script src="opening.js?v=31"></script><script src="mega.js"></script><script src="features.js?v=49"></script><script src="motifs.js?v=54"></script><script src="vision.js?v=58"></script><script src="person.js?v=54"></script><script src="share.js?v=49"></script><script src="data.js"></script>
 <script>
 const $=i=>document.getElementById(i),D=window.POKEMON||[];
 const TYPE=['','一般','格鬥','飛行','毒','地面','岩石','蟲','幽靈','鋼','火','水','草','電','超能力','冰','龍','惡','妖精'];
@@ -268,13 +268,53 @@ function candidates(form,tone){
   return pairs.filter(([p])=>form==='all'||form===(p.kind||'base'))
    .map(pair=>tone==='auto'?pair:[pair[tone==='shiny'?1:0]]);
 }
-function matchForms(who=user){
- const rows=candidates(who.evolution,who.tone==='lucky'?who.roll:who.tone).map(pair=>{
-   const ranked=pair.map(p=>({p,...score(p,who)}));
+// Score each form once in auto mode, then pick a palette for display.
+// Explicit colour filters and direct reference-art searches keep their own ranks.
+// In an unrestricted search, require a clear lead over the best ordinary
+// alternative. Keep actual scores intact, including the breakdown and ties.
+function eligibleForms(rows,who){
+ if(who.evolution!=='all'||who.photo?.artwork)return rows;
+ const margin=p=>p.kind==='gmax'?1.5:0;
+ const best=rows.reduce((n,r)=>margin(r.p)||r.p.kind==='mega'?n:Math.max(n,r.sum),-Infinity);
+ return rows.filter(({p,sum})=>!margin(p)||sum>=best+margin(p));
+}
+function supportsShiny(whole,wear,head,preference=0){
+ // Missing regions cannot cast an extra vote. A preference may break a
+ // close decision, but never override conflicting visual evidence.
+ const local=[wear,head].filter(Number.isFinite);
+ const gain=.4*whole+.35*(wear??whole)+.25*(head??whole);
+ return whole>.05&&(!local.length?whole>=.15:
+   local.every(x=>x>.02)&&gain+preference*.01>=.10);
+}
+function rankedForms(who){
+ const tone=who.tone==='lucky'?who.roll:who.tone;
+ const auto=tone==='auto'&&!who.photo?.artwork;
+ const rows=candidates(who.evolution,auto?'normal':tone).map(pair=>{
+   const ranked=pair.map(base=>{
+     const p=auto&&who.photo?{...base,autoRef:base.id}:base;
+     return {p,...score(p,who)};
+   });
    return ranked.length===2&&ranked[1].sum>ranked[0].sum?ranked[1]:ranked[0];
  });
  const seen=new Set();
- const pool=rows.sort((a,b)=>b.sum-a.sum||Number(!!a.p.shiny)-Number(!!b.p.shiny)||a.p.id-b.p.id).filter(({p})=>{const id=p.base||p.id;if(seen.has(id))return false;seen.add(id);return true});
+ return eligibleForms(rows,who).sort((a,b)=>b.sum-a.sum||Number(!!a.p.shiny)-Number(!!b.p.shiny)||a.p.id-b.p.id).filter(({p})=>{const id=p.base||p.id;if(seen.has(id))return false;seen.add(id);return true});
+}
+const alternatePalette=new Map(pairs.map(([regular,alt])=>[regular.id,alt]));
+function choosePalette(row,who){
+ if(who.tone!=='auto'||who.photo?.artwork)return row;
+ const base=row.p,other=alternatePalette.get(base.id);
+ const f=who.photo;
+ if(!other||!f)return row;
+ const a=VISUAL[base.id],b=VISUAL[other.id];
+ const delta=region=>region?wardrobeFit(region,b)-wardrobeFit(region,a):null;
+ const upper=f.helmet||f.crown||f.hair||f.headSample;
+ const head=upper?paletteFit(upper,b,0,142)-paletteFit(upper,a,0,142):null;
+ const preference=who.c===''?0:Number(other.c==who.c)-Number(base.c==who.c);
+ if(!supportsShiny(delta(f),delta(f.clothes),head,preference))return row;
+ return {...row,p:{...other,autoRef:base.autoRef}};
+}
+function matchForms(who=user){
+ const pool=rankedForms(who);
  // Preserve the winner. For close alternatives, vary the silhouette, scale and type.
  const picks=[];
  const size=p=>measure(p).h<.65?0:measure(p).h<1.35?1:2;
@@ -288,7 +328,7 @@ function matchForms(who=user){
    }
    picks.push(pool.splice(best,1)[0]);
  }
- return picks.sort((a,b)=>b.sum-a.sum);
+ return picks.sort((a,b)=>b.sum-a.sum).map(row=>choosePalette(row,who));
 }
 function formTag(p){
  const out=[];
@@ -331,39 +371,47 @@ function bodyReport(p,u){
  return report;
 }
 function score(p,u){
+  if(u.photo?.artwork){
+    const sum=photoScore(p,u.photo);
+    return {sum,max:100,v:sum/100,parts:[['圖鑑圖片比對',sum,100]]};
+  }
   const parts=[];
-  if(u.photo)parts.push(['照片特徵',photoScore(p,u.photo),60]);
-  const color=u.c===''?0:u.photo?10:20;
+  const color=u.c===''?0:10;
   const traits=[];
   for(const q in LIFE)if(u[q]!=='')traits.push([WT[q],LIFE[q][u[q]][1].some(t=>p.t.includes(t))?1:0]);
   if(u.p!=='')traits.push([6,1-p.s6.filter(x=>x>p.s6[u.p]).length/5]);
   const answered=traits.reduce((n,[w])=>n+w,0);
-  const life=Math.round((u.photo?18:35)*answered/40);
-  const body=100-(u.photo?60:0)-life-color;
-  // With sparse inputs, shrink only the body component toward a neutral fit.
+  const life=15*answered/40;
+  const costume=hasCostume(u.photo);
+  const maximum=u.photo?photoMaximum(u.photo):0;
+  const other=15+life+color;
+  const scale=(costume?10:100)/(costume?other:maximum+other);
+  const photoScale=costume?1:scale;
+  if(u.photo)parts.push(['照片特徵',photoScore(p,u.photo)*photoScale,maximum*photoScale]);
+  const body=15*scale;
   const fit=bodyFit(p,u);
-  const shrink=.2*(1-(life+color)/(u.photo?28:55));
+  const shrink=u.photo?0:.2*(1-(life+color)/25);
   parts.push(['相對體型',body*(fit+shrink*(.5-fit)),body]);
-  if(life)parts.push(['生活與個性',life*traits.reduce((n,[w,v])=>n+w*v,0)/answered,life]);
+  if(life)parts.push(['生活與個性',life*scale*traits.reduce((n,[w,v])=>n+w*v,0)/answered,life*scale]);
   if(color){
     const bins=VISUAL[p.id];
     const presence=[8,3,10,5,5,5,2,2,2,7,7,6,1,4,9].reduce((s,c,i)=>s+(c==u.c?bins[i]:0),0);
-    parts.push(['喜歡的顏色',color*(p.c==u.c?1:Math.min(.8,Math.sqrt(presence))),color]);
+    parts.push(['喜歡的顏色',color*scale*(p.c==u.c?1:Math.min(.8,Math.sqrt(presence))),color*scale]);
   }
   const sum=parts.reduce((n,x)=>n+x[1],0);
   return {v:sum/100,parts,sum,max:100};
 }
 let last=[],user;
 function analysis(p,v,parts,sum,max,user){
-  const f=x=>x.toFixed(1),tb=el('table'),row=(a,b,c)=>el('tr','',el('td','',a),el('td','num',b),el('td','num',c));
+  const f=x=>x.toFixed(1),tb=el('table'),row=(a,b,c)=>el('tr','',el('td','',a),el('td','num',b),el('td','num',Number.isInteger(c)?c:f(c)));
   tb.append(el('tr','',el('th','','項目'),el('th','num','得分'),el('th','num','滿分')),...parts.map(x=>row(x[0],f(x[1]),x[2])),row('總分',f(sum),max));
 
   return el('div','an',el('h2','','得分明細'),tb,el('details','scoring',el('summary','','ⓘ 分數怎麼算？'),
     el('p','fx','相似度＝總分 ÷ 滿分＝'+f(sum)+' ÷ '+max+'＝'+Math.round(v*100)+'%'),
-    ...(user.photo?[el('p','fx','照片得分＝'+photoParts(p,user.photo).map((n,i)=>visualNames[i]+' '+f(n*photoWeights(user.photo)[i])+'／'+photoWeights(user.photo)[i]).join(' ＋ ')),
-    el('p','sub',(user.personOnly?'分析原圖中的人物與穿搭，重疊人物或道具仍可能混入。':'分析含背景的原圖。')+'配色看整體 35%、頭髮 20%、服裝 45%，缺少的區域由整體補足。分段寬度比較上、中、下三段。風格分數有七成比較單項，三成比較光線、色彩、紋理和輪廓組成的六種風格。'+(user.photo.closeUp?'特寫照降低輪廓權重。':user.photo.fullScene?'全圖模式降低輪廓權重。':''))]:[]),
-    el('p','sub','訓練家以 168 公分、62 公斤為遊戲基準，體重依身高平方換算。寶可夢以圖鑑的身高和相對重量排序。有照片且完整作答時，照片占 60%、體型占 12%、生活與個性占 18%、顏色占 10%。生活題比對屬性，做事風格比對能力排名。喜歡的顏色符合主色得滿分，出現在配色中也有部分分數。未填的選項會把權重分給體型。有照片時會縮小體型分數的差距，選填資料越少，體型分數越往中間調整。'),
-    ...(!user.photo?[el('p','sub','沒有照片時，完整作答的體型占 45%、生活與個性占 35%、顏色占 20%。選填資料越少，體型分數越往中間調整。只填身高體重時最高 90 分。')]:[])));
+    ...(user.photo?[el('p','fx','照片原始分＝'+photoParts(p,user.photo).map((n,i)=>comparisonLabels(user.photo)[i]+' '+f(n*photoWeights(user.photo)[i])+'／'+photoWeights(user.photo)[i]).join(' ＋ ')),
+    el('p','sub',user.photo.artwork?'圖片與圖鑑高度相似，依配色、輪廓、圖案與質感比對。':(user.personOnly?(user.photo.context?'人物遮罩可能漏掉細節，配色、色彩分布、配色組合與風格各參考'+Math.round(100*user.photo.context.weight)+'% 的'+(user.photo.context.head?'頭部':'上身')+'周圍原圖。輪廓與局部造型只看人物。':'只比對分割後的人物與穿搭。'):'分析含背景的原圖。')+(user.photo.scene?'另交叉比對全圖與人物各前 32 名的局部配色。':'')+(hasCostume(user.photo)?'偵測到特殊造型，照片占 90%，其餘已填項目占 10%。比對頭飾、服裝圖案與配件的配色及輪廓，物件有可能誤判。':'比較上半部和全身剪影、局部配色與質感。照片原始分以 60 分計，再依已填項目換算。'))]:[]),
+    el('p','sub',user.photo?.artwork?'本次只看圖片。取消「人物優先」可切回一般配對。':user.photo&&hasStructure(user.photo)&&hasCostume(user.photo)?'造型比對以 90 分計。部位形狀占 30%、相對位置占 25%、局部配色占 20%、整體配色占 15%、風格質感占 10%。':hasCostume(user.photo)?'主色與點綴色 30 分、配件 25 分、局部配色與組合 20 分、輪廓與風格 15 分。':'完整作答時，照片占 60%、體型占 15%、生活與個性占 15%、喜歡的顏色占 10%。未填的項目不計分，其餘權重等比例放大。只填身高體重和照片時，照片占 80%、體型占 20%。相似度是遊戲分數，並非機率。'),
+    ...(!user.photo?[el('p','sub','沒放照片時，只用已填的資料。只填身高體重時最高 90 分。')]:[])));
 }
 function art(p,cls='thumb'){
   const img=el('img',cls);
@@ -388,31 +436,34 @@ function show(k,firstUser=user){
   const {p,v,parts,sum,max}=rows[k],box=$('res'),dot=el('span','dot');dot.style.background=HEX[p.c];
   box.classList.add('on');box.style.setProperty('--tc',TC[p.t[0]]);
   const why=[];
+  if(p.shiny&&user.tone==='auto'&&!user.photo?.artwork)why.push('物種配對完成後，依照片與偏好選出異色外觀');
   if(user.photo){
     const matches=photoParts(p,user.photo);
-    const best=visualNames[matches.indexOf(Math.max(...matches))];
+    const best=comparisonLabels(user.photo)[matches.indexOf(Math.max(...matches))];
     const mood=moodName(user.photo);
     const look='照片風格偏'+mood;
-    why.push(look+'，和'+p.n+'最像的地方是'+best+'，照片總分 '+photoScore(p,user.photo).toFixed(1)+'／60');
+    why.push(look+'，和'+p.n+'最像的地方是'+best+'，照片原始分 '+photoScore(p,user.photo).toFixed(1)+'／'+photoMaximum(user.photo));
   }
+  if(!user.photo?.artwork){
   if(user.c!==''&&p.c==user.c)why.push('牠的主色正是你喜歡的'+COLOR[p.c]+'色');
   for(const q in LIFE)if(user[q]!==''){const [n,ts]=LIFE[q][user[q]],t=p.t.find(t=>ts.includes(t));if(t)why.push('你選了「'+n+'」，和牠的'+TYPE[t]+'屬性很搭')}
   if(user.p!==''&&p.s6[user.p]===Math.max(...p.s6))why.push('你們做事都「'+STYLE[user.p]+'」');
+  }
   const refs=el('div','references',languageMenu(p),link(p,'神奇寶貝百科'));
   const rest=resultsList(k,rows,user);
   box.replaceChildren(el('div','profile',el('div','',el('h2','',duo?who+'訓練家':k?'也很像你':'你是'),el('div',p.n.length>7?'name longName':'name',p.n),el('div','sub',no(p)+'　'+p.g),
     el('div','score','相似度 '+Math.round(v*100)+'%')),art(p,'portrait')),
     el('div','',...formTag(p),...p.t.map(t=>ty(t,'屬性')),el('span','tag',dot,COLOR[p.c]+'色'),el('span','tag',SHAPE[p.s]),...(p.r?[el('span','tag',p.r===2?'幻之寶可夢':'傳說的寶可夢')]:[])),
     ...(p.giant?[el('p','giantNote',kinds[p.kind]+'身高 '+p.h+' 公尺，體重不明。身材分數採用巨大化前的身高與體重。')]:[]),
-    bodyReport(p,user),el('small','rawSize',measure(p).n+'　'+sizeText(measure(p))),
+    user.photo?.artwork?el('small','sub','本次未採計身高、體重與生活習慣。'):bodyReport(p,user),el('small','rawSize',measure(p).n+'　'+sizeText(measure(p))),
     ...(why.length?[el('ul','reasons',...why.map(line=>el('li','',line+'。')))]:[]),
     refs,family(p));
   box.classList.toggle('spark',!!p.shiny);box.querySelector('.profile').after(shareControls(first.p,first.v,firstUser));
   const extra=el('section','card extra ranking',el('h2','',duo?who+'的配對前五名':'配對前五名'),el('p','small sub','分數接近時，優先列出不同體型與屬性。'),rest);
   if(user.photo){
-    const details=el('div','photoBreakdown',el('strong','','照片比對 · 60%'));
+    const details=el('div','photoBreakdown',el('strong','','照片比對 · '+(parts[0][2]).toFixed(1)+'%'));
     const scores=photoParts(p,user.photo);
-    for(const [i,title] of visualNames.entries()){
+    for(const [i,title] of comparisonLabels(user.photo).entries()){
       const points=photoWeights(user.photo)[i],meter=el('progress');
       meter.max=1;meter.value=scores[i];meter.setAttribute('aria-label',title);
       details.append(el('div','breakRow',title,meter,el('b','',(scores[i]*points).toFixed(1)+' / '+points)));
@@ -437,14 +488,14 @@ $('editMatch').onclick=()=>{
 };
 $('f').onsubmit=e=>{
   e.preventDefault();const h=+$('h').value,w=+$('w').value;
-  const bad=!(h>=30&&h<=272)?['h','身高請填 30 到 272 公分。']:!(w>=2&&w<=650)?['w','體重請填 2 到 650 公斤。']:null;
+  const bad=identity.features?.artwork?null:!(h>=30&&h<=272)?['h','身高請填 30 到 272 公分。']:!(w>=2&&w<=650)?['w','體重請填 2 到 650 公斤。']:null;
   $('err').textContent=bad?bad[1]:'';if(bad){$(bad[0]).focus();return}
   if(directPartner()&&!picked){
     $('err').textContent='請先選擇第二位的寶可夢。';
     $('partnerSearch').focus();return;
   }
   const next=directPartner()?{chosen:picked}:paired?answers('b'):null;
-  if(next&&!next.chosen&&!(next.h>=.3&&next.h<=2.72&&next.w>=2&&next.w<=650)){
+  if(next&&!next.chosen&&!partnerIdentity.features?.artwork&&!(next.h>=.3&&next.h<=2.72&&next.w>=2&&next.w<=650)){
     $('err').textContent='請確認第二位的身高為 30～272 公分、體重為 2～650 公斤。';
     $(next.h>=.3&&next.h<=2.72?'bw':'bh').focus();return;
   }
@@ -505,4 +556,4 @@ function list(){
 ['q','ft','so','dexForm','dexTone'].forEach(i=>$(i).oninput=()=>{lim=60;list()});$('more').onclick=()=>{lim+=60;list()};
 </script>
 
-<script src="scene.js?v=31"></script><script src="collection.js?v=24"></script><script src="match-plus.js?v=31"></script><script src="install.js?v=23"></script><script>configureLayout();$('catalog').querySelector('h2').append(modeButton())</script></body></html>
+<script src="scene.js?v=31"></script><script src="collection.js?v=24"></script><script src="match-plus.js?v=56"></script><script src="install.js?v=23"></script><script>configureLayout();$('catalog').querySelector('h2').append(modeButton())</script></body></html>

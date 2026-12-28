@@ -1,4 +1,4 @@
-"""Compare public v35 files with the current site. Never reads user photos."""
+"""Compare public v58 files with the current site. Never reads user photos."""
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
@@ -25,7 +25,13 @@ def check(name):
             if not ok:
                 pos = next((i for i, (a, b) in enumerate(zip(local, live)) if a != b),
                            min(len(local), len(live)))
-                print(name, "first differing byte", pos, repr(live[pos:pos+100]))
+                print(name, "first differing byte", pos)
+                extra = len(live) - len(local)
+                if (name == "index.html" and extra > 0
+                        and live[pos + extra:] == local[pos:]
+                        and b"/cdn-cgi/challenge-platform/" in live[pos:pos + extra]):
+                    print("Single insertion with Cloudflare challenge marker,", extra,
+                          "bytes. All remaining bytes match. Still counted as DIFF.")
         print("OK" if ok else "DIFF", name)
         return ok
     except (OSError, URLError) as error:

@@ -39,6 +39,7 @@ function setupIdentity(identity,prefix){
  box.parentElement.querySelector('.photoTitle').remove();
  const upload=$('upload');
  upload.setAttribute('aria-label','上傳照片（選填）');
+ let artwork=null;
  let source=null,version=0,x=0,y=0,drag=null;
  function update(){
    const raw=field.value.trim();
@@ -108,11 +109,13 @@ function setupIdentity(identity,prefix){
    const active=identity.avatar&&$('usePhoto').checked;
    preview.parentElement.hidden=!active;
    context.clearRect(0,0,320,320);
-   const result=active&&(!only.checked||cutout)?analyzeSource(source,only.checked?cutout:null,context,subject):null;
+   const result=active&&artwork&&only.checked ? artwork : active&&(!only.checked||cutout)?analyzeSource(source,only.checked?cutout:null,context,subject):null;
+   if(result?.preview)context.drawImage(result.preview,0,0,320,320);
    identity.features=result?.data||null;preview.hidden=!result;
+   $('h').required=$('w').required=!identity.features?.artwork;
    choose.hidden=!(active&&only.checked&&cutout&&choices.length>1);
    const note=phase==='pending'?'正在分析人物…':phase==='failed'?'人物分割無法使用。':'未能確認人物。';
-   $('palette').textContent=result?result.label+' · 照片占 60%':!active?'':note+(phase==='pending'?'':'照片暫不計分。取消「只分析人物」可改用含背景的原圖。');
+   $('palette').textContent=result?result.label+(result.data.artwork?' · 免填身高體重 · 圖片 ':' · 照片基準 ')+photoMaximum(result.data)+'%':!active?'':note+(phase==='pending'?'':'照片暫不計分。取消「人物優先」可改用含背景的原圖。');
    if(!prefix||paired&&!directPartner())previewDraft();
  }
  $('usePhoto').onchange=syncPhoto;
@@ -140,7 +143,7 @@ function setupIdentity(identity,prefix){
    ctx.drawImage(source,(320-w)/2+x,(320-h)/2+y,w,h);
  }
  function clear(){
-   ++version;loading=false;cutout=null;phase='';source=null;picker.value='';message.textContent='';zoom.value=1;x=y=0;render();
+   ++version;loading=false;artwork=null;cutout=null;phase='';source=null;picker.value='';message.textContent='';zoom.value=1;x=y=0;render();
  }
  field.oninput=update;
  field.onblur=()=>{if(identity.handle)field.value=identity.handle};
@@ -197,8 +200,8 @@ function setupIdentity(identity,prefix){
    try{
      const img=new Image();img.src=url;await img.decode();
      if(id!==version)return;
-     loading=false;cutout=null;phase='pending';source=img;adjusted=false;subject=0;choices=[];x=y=0;zoom.value=1.05;render();message.textContent=identity.avatar?'':'裁切範圍內沒有可分析的圖片，請調整位置。';
-     separate(img,id);
+     loading=false;cutout=null;choices=[];artwork=artworkCandidate(img);phase=artwork?'artwork':'pending';source=img;adjusted=false;subject=0;choices=[];x=y=0;zoom.value=1.05;render();message.textContent=identity.avatar?'':'裁切範圍內沒有可分析的圖片，請調整位置。';
+     if(!artwork)separate(img,id);
    }catch{if(id===version){loading=false;if(phase==='pending')phase='failed';syncPhoto();}if(id===version)message.textContent='無法讀取這張照片，請換一張圖片。'}
    finally{URL.revokeObjectURL(url)}
  }
@@ -312,7 +315,7 @@ async function resultPNG(p,v,trainer,illustrated){
   }
   const img=await getImage(p);
   if(partner){
-    const dimensions=u=>[settings.h?+(u.h*100).toFixed(1)+' 公分':'',settings.w?u.w+' 公斤':''].filter(Boolean).join(' · ');
+    const dimensions=u=>[settings.h&&u.h?+(u.h*100).toFixed(1)+' 公分':'',settings.w&&u.w?u.w+' 公斤':''].filter(Boolean).join(' · ');
     return duoPNG(settings.ratio,[
       {p,v,image:img,avatar,handle,measurements:dimensions(trainer)},
       {...right,p:partner.p,v:partner.v,image:await getImage(partner.p),measurements:other.chosen?null:dimensions(other)}
@@ -378,8 +381,8 @@ async function resultPNG(p,v,trainer,illustrated){
   text(p.n,128,72);text(p.t.map(i=>TYPE[i]).join('／')+'屬性 · '+p.g,183,32,'#295493');
   text(character(p,settings.owner).title+'  ·  '+sizeText(p),233,30);
   const privacy=[];
-  if(trainer&&settings.h)privacy.push('身高 '+ +(trainer.h*100).toFixed(1)+' 公分');
-  if(trainer&&settings.w)privacy.push('體重 '+trainer.w+' 公斤');
+  if(trainer&&settings.h&&trainer.h)privacy.push('身高 '+ +(trainer.h*100).toFixed(1)+' 公分');
+  if(trainer&&settings.w&&trainer.w)privacy.push('體重 '+trainer.w+' 公斤');
   text(privacy.length?'我的'+privacy.join(' · '):'我是哪一隻寶可夢？',282,29,'#485c7e');
   text(settings.member?'與'+settings.member.p.n+'的契合度 '+bond(p,settings.member.p).score+'%':'掃描 QR Code，看看你像誰',328,27,'#295493');
   const step=Math.floor(224/(QR.length+8)),width=(QR.length+8)*step;
@@ -408,6 +411,8 @@ function shareControls(p,v,trainer){
     if(target)input.checked=$(target).checked;
     input.onchange=()=>{sharePrefs[id]=input.checked;if(target)$(target).checked=input.checked;status.textContent=''};
     const wrap=el('label','',input,title);
+    if(id==='shareHeight')wrap.hidden=!user.h&&!(duo&&second.h);
+    if(id==='shareWeight')wrap.hidden=!user.w&&!(duo&&second.w);
     if(id==='shareAvatar')wrap.hidden=!identity.avatar;
     if(id==='shareAvatar2')wrap.hidden=!partnerIdentity.avatar;
     if(id==='originalPhoto')wrap.hidden=!(identity.avatar||duo&&!second.chosen&&partnerIdentity.avatar);
