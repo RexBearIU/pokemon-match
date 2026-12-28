@@ -132,7 +132,7 @@ th,td{padding:9px 10px;text-align:left;border-bottom:2px solid var(--soft)}th{co
 <div class="two variants">
 <label>配對型態<select id="evolution"><option value="all">全部型態</option><option value="base">一般型態</option><option value="mega">只配 Mega</option></select></label>
 <label>色彩<select id="tone"><option value="auto">自動配色</option><option value="normal">一般色</option><option value="shiny">只配異色</option></select></label>
-<div class="notice"><span id="toneNote">依照片和喜歡的顏色選擇配色，同分時優先選一般色。</span></div></div><div class="personal">
+<div class="notice"><span id="toneNote">通常為一般色，照片配色明顯更接近異色時才會切換。</span></div></div><div class="personal">
 <div class="identity">
 <div class="avatarBox"><canvas id="avatar" width="320" height="320" hidden aria-label="拖曳調整大頭貼"></canvas><svg id="placeholder" width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg></div>
 <div class="photoTitle">個人照片<div class="notice">選一張人物清楚的照片。</div></div>
@@ -268,13 +268,37 @@ function candidates(form,tone){
   return pairs.filter(([p])=>form==='all'||form===(p.kind||'base'))
    .map(pair=>tone==='auto'?pair:[pair[tone==='shiny'?1:0]]);
 }
+// In an unrestricted search, require a clear lead over the best ordinary
+// alternative. Keep actual scores intact, including the breakdown and ties.
+function eligibleForms(rows,who){
+ if(who.evolution!=='all'||who.photo?.artwork)return rows;
+ const margin=p=>p.kind==='gmax'?1.5:0;
+ const best=rows.reduce((n,r)=>margin(r.p)||r.p.kind==='mega'?n:Math.max(n,r.sum),-Infinity);
+ return rows.filter(({p,sum})=>!margin(p)||sum>=best+margin(p));
+}
+function supportsShiny(whole,wear,head,preference=0){
+ // Missing regions cannot cast an extra vote. A preference may break a
+ // close decision, but never override conflicting visual evidence.
+ const local=[wear,head].filter(Number.isFinite);
+ const gain=.4*whole+.35*(wear??whole)+.25*(head??whole);
+ return whole>.05&&(!local.length?whole>=.15:
+   local.every(x=>x>.02)&&gain+preference*.01>=.10);
+}
 function matchForms(who=user){
  const rows=candidates(who.evolution,who.tone==='lucky'?who.roll:who.tone).map(pair=>{
+   if(who.tone==='auto'){
+     const [normal,alt]=pair,f=who.photo;
+     const overlap=(p,r)=>VISUAL[p.id].slice(0,15).reduce((v,n,i)=>v+Math.min(n,r[i]),0);
+     const delta=r=>r?overlap(alt,r)-overlap(normal,r):null;
+     const preference=who.c===''?0:Number(alt.c==who.c)-Number(normal.c==who.c);
+     const p=f&&supportsShiny(delta(f),delta(f.clothes),delta(f.hair),preference)?alt:normal;
+     return {p,...score(p,who)};
+   }
    const ranked=pair.map(p=>({p,...score(p,who)}));
    return ranked.length===2&&ranked[1].sum>ranked[0].sum?ranked[1]:ranked[0];
  });
  const seen=new Set();
- const pool=rows.sort((a,b)=>b.sum-a.sum||Number(!!a.p.shiny)-Number(!!b.p.shiny)||a.p.id-b.p.id).filter(({p})=>{const id=p.base||p.id;if(seen.has(id))return false;seen.add(id);return true});
+ const pool=eligibleForms(rows,who).sort((a,b)=>b.sum-a.sum||Number(!!a.p.shiny)-Number(!!b.p.shiny)||a.p.id-b.p.id).filter(({p})=>{const id=p.base||p.id;if(seen.has(id))return false;seen.add(id);return true});
  // Preserve the winner. For close alternatives, vary the silhouette, scale and type.
  const picks=[];
  const size=p=>measure(p).h<.65?0:measure(p).h<1.35?1:2;

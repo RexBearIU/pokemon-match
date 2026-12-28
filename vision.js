@@ -169,7 +169,10 @@ function photoParts(p,photo){
  return [color,near(photo[15],ref[15],3),near(photo[16],ref[16],3),
    near(photo[18],ref[18],6),near(photo[19],ref[19],4),blendProfile(width,.7),
    blendProfile(near(photo[50],ref[50],4),.5),blendProfile(near(photo[51],ref[51],3),.5),pattern,
-   ...style.map((v,i)=>.7*near(v,target[i],4)+.3*styleFit)];
+   ...style.map((v,i)=>{
+     const basic=.7*near(v,target[i],4)+.3*styleFit;
+     return megaVisuals.has(p.id)&&!photo.fullScene ? .68*basic+.32*megaStyleFit(photo,ref) : basic;
+   })];
 }
 // Photographic style, not a prediction of personality.
 function styleAxes(f){
@@ -181,6 +184,16 @@ const visualNames=['配色','明暗','鮮豔度','寬高比','填滿度','分段
 const visualWeights=[14,3,3,4,3,5,3,2,8,5,5,5];
 const portraitWeights=[14,4,3,1,1,2,1,1,10,8,8,7];
 function photoWeights(photo){return photo.closeUp||photo.fullScene?portraitWeights:visualWeights}
+// Compare visual complexity within the existing style budget.
+const megaVisuals=new Set(window.MEGA.flatMap(p=>[p.id,p.id+20000]));
+function megaStyleFit(photo,ref){
+ const axes=f=>[Math.min(1,2.4*f[17]),Math.min(1,3.5*f[52]),f[51],
+   Math.max(0,...f.slice(53,57)),.6*f[16]+.4*f[51]];
+ const a=axes(photo),b=axes(ref);
+ const weight=[1,1,1,photo.closeUp ? .2:1,1];
+ const distance=a.reduce((s,x,i)=>s+weight[i]*Math.abs(x-b[i]),0)/(4+weight[3]);
+ return Math.exp(-2*distance);
+}
 function photoScore(p,photo){
  const weights=photoWeights(photo);
  return photoParts(p,photo).reduce((sum,n,i)=>sum+n*weights[i],0);

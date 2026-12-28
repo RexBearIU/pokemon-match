@@ -299,7 +299,7 @@ function configureLayout(){
  setupDuo();setupPicker();setupGuess();
  function updateNote(prefix){
    const note=$(prefix+'toneNote');
-   const labels={auto:'依照片和喜歡的顏色選擇配色，同分時優先選一般色。',lucky:'每次配對有 1/16 的機會遇到異色，這是本站設定的機率。'};
+   const labels={auto:'通常為一般色，照片配色明顯更接近異色時才會切換。',lucky:'每次配對有 1/16 的機會遇到異色，這是本站設定的機率。'};
    note.textContent=labels[$(prefix+'tone').value]||'';
    if(['gmax','eternamax'].includes($(prefix+'evolution').value))note.textContent+='身高和體重採用巨大化前的數值。';
    note.parentElement.hidden=!note.textContent;
